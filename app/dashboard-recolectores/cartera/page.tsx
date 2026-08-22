@@ -5,6 +5,7 @@ import TablaCartera from "@/app/components/tabla-cartera";
 import { CuentaCartera, EtapaCobranza, Acuerdo } from "@/app/components/types";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { fetchCuentasCartera, fetchAcuerdos as fetchAcuerdosData, actualizarEtapaCuenta } from "@/lib/appdata";
 import Card from "@/app/components/card";
 
 
@@ -16,22 +17,7 @@ export default function Cartera() {
         const fetchCuentas = async () => {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) return;
-
-            const { data, error } = await supabase.from('cuenta_cartera').select('*').eq('user_id', user.id);
-            if (error) {
-                console.error("Error fetching cuentas:", error);
-            } else if (data) {
-                // Map snake_case to camelCase
-                const mappedData: CuentaCartera[] = data.map(item => ({
-                    id: item.id,
-                    cliente: item.cliente,
-                    ultPago: item.ult_pago,
-                    saldoVencido: item.saldo_vencido,
-                    diasMora: item.dias_mora,
-                    etapa: item.etapa
-                }));
-                setCuentas(mappedData);
-            }
+            setCuentas(await fetchCuentasCartera(user.id));
         };
         fetchCuentas();
     }, []);
@@ -40,26 +26,7 @@ export default function Cartera() {
     const fetchAcuerdos = async () => {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
-
-        const { data, error } = await supabase.from('acuerdos').select('*').eq('user_id', user.id);
-        if (error) {
-            console.error("Error fetching acuerdos:", error);
-        } else if (data) {
-            const mappedData: Acuerdo[] = data.map(item => ({
-                id: item.id,
-                persona: item.persona,
-                fechaVencimiento: item.fecha_vencimiento,
-                montoAcuerdo: item.monto_acuerdo,
-                fechaPago: item.fecha_pago,
-                montodeuda: item.monto_deuda,
-                cuota: item.cuota,
-                fechaAcuerdo: item.fecha_acuerdo,
-                numeroPagos: item.numero_pagos,
-                frecuencia: item.frecuencia,
-                tipoAcuerdo: item.tipo_acuerdo
-            }));
-            setAcuerdos(mappedData);
-        }
+        setAcuerdos(await fetchAcuerdosData(user.id));
     };
 
     const cuentasActivas = cuentas.length;
@@ -102,15 +69,7 @@ export default function Cartera() {
         );
 
 
-        const { error } = await supabase
-            .from('cuenta_cartera')
-            .update({ etapa })
-            .eq('id', id);
-
-        if (error) {
-            console.error("Error updating etapa:", error);
-
-        }
+        await actualizarEtapaCuenta(id, etapa);
     };
 
     const actualizarCuenta = (id: string, updates: Partial<CuentaCartera>) => {

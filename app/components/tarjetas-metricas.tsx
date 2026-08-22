@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchCuentasCartera, fetchTareasPendientes, fetchHistorialPorUsuario } from "@/lib/appdata"
 import { CuentaCartera, Tarea, HistorialPago } from "./types"
 import { useRouter } from "next/navigation";
 
@@ -22,52 +23,17 @@ export default function TarjetasMetricas() {
 
   //fetch pagos del historial
   const fetchPagos = async (userId: string) => {
-    const { data: pagos, error } = await supabase.from('historial_pagos').select('*').eq('user_id', userId);
-    if (error) console.error('Error fetchPagos:', error);
-    if (pagos) {
-      setHistorialPago(pagos.map((item: any): HistorialPago => ({
-        id: item.id,
-        cuentaId: item.cuenta_id,
-        acuerdoId: item.acuerdo_id,
-        userId: item.user_id,
-        fechaPago: item.fecha_pago,
-        monto: Number(item.monto),
-        facturaUrl: item.factura_url,
-        createdAt: item.created_at,
-      })));
-    }
+    setHistorialPago(await fetchHistorialPorUsuario(userId));
   };
 
   //fetch Tareas pendientes
   const fetchTareas = async (userId: string) => {
-    const { data, error } = await supabase.from('tareas').select('*').eq('user_id', userId).eq('completado', false);
-    if (error) console.error('Error fetchTareas:', error);
-    if (data) {
-      setTareas(data.map((item: any): Tarea => ({
-        id: item.id,
-        user_id: item.user_id,
-        descripcion: item.descripcion,
-        nombre: item.nombre,
-        completado: item.completado,
-        fecha_creacion: item.fecha_creacion,
-      })));
-    }
+    setTareas(await fetchTareasPendientes(userId));
   };
 
   //fetch cuentas de cartera
   const fetchData = async (userId: string) => {
-    const { data: cData, error } = await supabase.from('cuenta_cartera').select('*').eq('user_id', userId);
-    if (error) console.error('Error fetchData:', error);
-    if (cData) {
-      setCuentas(cData.map((item: any) => ({
-        id: item.id,
-        cliente: item.cliente,
-        ultPago: item.ult_pago,
-        saldoVencido: item.saldo_vencido,
-        diasMora: item.dias_mora,
-        etapa: item.etapa
-      })));
-    }
+    setCuentas(await fetchCuentasCartera(userId));
   };
 
   useEffect(() => {

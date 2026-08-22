@@ -1,0 +1,109 @@
+import { createClient } from "@supabase/supabase-js";
+
+// Ruta server-side: crea usuarios usando la service role key de Supabase.
+// Nunca se expone al cliente (no tiene el prefijo NEXT_PUBLIC_) y esta ruta
+// verifica que quien llama sea un admin antes de crear nada.
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+
+export async function POST(request: Request) {
+  if (!serviceRoleKey) {
+    return Response.json(
+      { error: "Falta configurar SUPABASE_SERVICE_ROLE_KEY en el servidor (.env.local)." },
+      { status: 500 }
+    );
+  }
+
+  // 1. Extrae y valida el token de sesión de quien hace la petición
+  const authHeader = request.headers.get("authorization") || "";
+  const token = authHeader.replace(/^Bearer\s+/i, "");
+  if (!token) {
+    return Response.json({ error: "No autenticado." }, { status: 401 });
+  }
+
+  const clienteVerificador = createClient(supabaseUrl, supabaseAnonKey);
+  const { data: { user: llamante }, error: authError } = await clienteVerificador.auth.getUser(token);
+  if (authError || !llamante) {
+    return Response.json({ error: "Sesión inválida o expirada." }, { status: 401 });
+  }
+
+  // 2. Cliente con service role: bypassa RLS, solo vive en este servidor
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  // 3. Confirma que quien llama es admin ANTES de crear nada
+  const { data: perfilLlamante, error: perfilError } = await admin
+    .from("profiles")
+    .select("role")
+    .eq("id", llamante.id)
+    .single();
+
+  if (perfilError || perfilLlamante?.role !== "admin") {
+    return Response.json({ error: "Solo un administrador puede registrar usuarios." }, { status: 403 });
+  }
+
+  // 4. Valida el payload
+  let body: { email?: string; password?: string; rol?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Cuerpo de la petición inválido." }, { status: 400 });
+  }
+
+  const { email, password, rol } = body;
+  if (!email || !password || password.length < 6) {
+    return Response.json(
+      { error: "Correo y contraseña (mínimo 6 caracteres) son obligatorios." },
+      { status: 400 }
+    );
+  }
+  if (rol !== "admin" && rol !== "collector") {
+    return Response.json({ error: "Rol inválido." }, { status: 400 });
+  }
+
+  // 5. Crea el usuario ya confirmado (el admin lo está dando de alta a mano,
+  //    no necesita confirmar correo)
+  const { data: creado, error: createError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+
+  if (createError || !creado.user) {
+    return Response.json(
+      { error: createError?.message || "No se pudo crear el usuario." },
+      { status: 400 }
+    );
+  }
+
+  // 6. El trigger de la base de datos ya creó el perfil con rol "collector";
+  //    si se pidió admin, lo actualizamos aquí (con service role, sin RLS).
+  if (rol === "admin") {
+    await admin.from("profiles").update({ role: "admin" }).eq("id", creado.user.id);
+  }
+
+  // 7. La contraseña que puso el admin es solo temporal: se le manda al
+  //    usuario un correo de "restablecer contraseña" para que ponga la suya.
+  //    Al hacer clic queda con una sesión de recuperación en /actualizar-password,
+  //    donde define su contraseña real y de ahí entra a la app con sus credenciales.
+  const origin = new URL(request.url).origin;
+  const clienteCorreo = createClient(supabaseUrl, supabaseAnonKey);
+  const { error: resetError } = await clienteCorreo.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/actualizar-password`,
+  });
+  if (resetError) {
+    // El usuario ya quedó creado; solo avisamos que el correo no salió,
+    // para que el admin pueda reenviarlo o compartir la contraseña temporal.
+    console.error("Usuario creado pero falló el correo de contraseña:", resetError);
+    return Response.json({
+      id: creado.user.id,
+      email: creado.user.email,
+      avisoCorreo: "El usuario se creó, pero no se pudo enviar el correo para definir su contraseña.",
+    });
+  }
+
+  return Response.json({ id: creado.user.id, email: creado.user.email });
+}

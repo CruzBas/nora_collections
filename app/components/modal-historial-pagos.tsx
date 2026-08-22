@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { CuentaCartera, Acuerdo, HistorialPago } from "@/app/components/types";
-import { supabase } from "@/lib/supabase";
+import { fetchHistorialPorCuenta, fetchHistorialPorAcuerdo, subirFactura, registrarPago } from "@/lib/appdata";
 
 interface ModalHistorialPagosProps {
   cuenta?: CuentaCartera | null;
@@ -52,31 +52,10 @@ export default function ModalHistorialPagos({
     if (!cuenta && !acuerdo) return;
     setLoadingHistory(true);
     try {
-      let query = supabase.from("historial_pagos").select("*");
-
-      if (cuenta) {
-        query = query.eq("cuenta_id", cuenta.id);
-      } else if (acuerdo) {
-        query = query.eq("acuerdo_id", acuerdo.id);
-      }
-
-      const { data, error } = await query.order("fecha_pago", { ascending: false });
-
-      if (error) throw error;
-
-      if (data) {
-        const mappedData: HistorialPago[] = data.map((item) => ({
-          id: item.id,
-          cuentaId: item.cuenta_id,
-          acuerdoId: item.acuerdo_id,
-          userId: item.user_id,
-          fechaPago: item.fecha_pago,
-          monto: Number(item.monto),
-          facturaUrl: item.factura_url,
-          createdAt: item.created_at,
-        }));
-        setHistorial(mappedData);
-      }
+      const data = cuenta
+        ? await fetchHistorialPorCuenta(cuenta.id)
+        : await fetchHistorialPorAcuerdo(acuerdo!.id);
+      setHistorial(data);
     } catch (error) {
       console.error("Error al obtener historial de pagos:", error);
     } finally {
@@ -124,158 +103,27 @@ export default function ModalHistorialPagos({
     let facturaUrl = "";
 
     try {
-
       if (file) {
         setUploadingFile(true);
-        const fileExt = file.name.split(".").pop();
-        const cleanClientName = clienteNombre.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
-        const fileName = `${cleanClientName}/${Date.now()}.${fileExt}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from("facturas")
-          .upload(fileName, file, {
-            cacheControl: "3600",
-            upsert: false,
-          });
-
-        if (uploadError) throw uploadError;
-
-        const { data: urlData } = supabase.storage
-          .from("facturas")
-          .getPublicUrl(fileName);
-
-        facturaUrl = urlData.publicUrl;
+        facturaUrl = await subirFactura(file, clienteNombre);
         setUploadingFile(false);
       }
 
+      // Inserta el pago y sincroniza el saldo de la cuenta y/o el acuerdo
+      // relacionado (ver lib/appdata.ts).
+      const { cuentaActualizada, acuerdoActualizado } = await registrarPago({
+        cuenta,
+        acuerdo,
+        monto: Number(monto),
+        fechaPago,
+        facturaUrl,
+      });
 
-      // 2. Resolve matching accounts/agreements to keep everything in sync
-      let targetCuentaId = cuenta ? cuenta.id : null;
-      let targetAcuerdoId = acuerdo ? acuerdo.id : null;
-
-      // Case A: Opened from Agreement, resolve matching client account
-      if (acuerdo && !targetCuentaId) {
-        const { data: matchedCuentas } = await supabase
-          .from("cuenta_cartera")
-          .select("id, saldo_vencido, ult_pago")
-          .eq("cliente", acuerdo.persona)
-          .limit(1);
-
-        if (matchedCuentas && matchedCuentas.length > 0) {
-          targetCuentaId = matchedCuentas[0].id;
-
-          const nuevoSaldoCuenta = Math.max(0, Number(matchedCuentas[0].saldo_vencido) - Number(monto));
-          await supabase
-            .from("cuenta_cartera")
-            .update({
-              saldo_vencido: nuevoSaldoCuenta,
-              ult_pago: fechaPago
-            })
-            .eq("id", targetCuentaId);
-
-          onActualizarCuenta?.(targetCuentaId as string, {
-            saldoVencido: nuevoSaldoCuenta,
-            ultPago: fechaPago,
-          });
-        }
+      if (cuentaActualizada) {
+        onActualizarCuenta?.(cuentaActualizada.id, cuentaActualizada.updates);
       }
-
-      // Case B: Opened from Client Account, resolve matching agreement
-      if (cuenta && !targetAcuerdoId) {
-        const { data: matchedAcuerdos } = await supabase
-          .from("acuerdos")
-          .select("id, monto_deuda")
-          .eq("persona", cuenta.cliente)
-          .limit(1);
-
-        if (matchedAcuerdos && matchedAcuerdos.length > 0) {
-          targetAcuerdoId = matchedAcuerdos[0].id;
-
-          const nuevoSaldoAcuerdo = Math.max(0, Number(matchedAcuerdos[0].monto_deuda) - Number(monto));
-          
-          if (nuevoSaldoAcuerdo <= 0) {
-            await supabase.from("acuerdos").delete().eq("id", targetAcuerdoId);
-            onActualizarAcuerdo?.(targetAcuerdoId as string, { deleted: true });
-          } else {
-            await supabase
-              .from("acuerdos")
-              .update({
-                monto_deuda: nuevoSaldoAcuerdo,
-                fecha_pago: fechaPago
-              })
-              .eq("id", targetAcuerdoId);
-
-            onActualizarAcuerdo?.(targetAcuerdoId as string, {
-              montodeuda: nuevoSaldoAcuerdo,
-              fechaPago: fechaPago,
-            });
-          }
-        }
-      }
-
-      // 3. Insert into historial_pagos (links both if they are matched!)
-      const { error: insertError } = await supabase.from("historial_pagos").insert([
-        {
-          cuenta_id: targetCuentaId,
-          acuerdo_id: targetAcuerdoId,
-          monto: Number(monto),
-          fecha_pago: new Date(fechaPago).toISOString(),
-          factura_url: facturaUrl || null,
-        },
-      ]);
-
-      if (insertError) throw insertError;
-
-      // 4. Update the source that triggered the modal
-      if (cuenta) {
-        const nuevoSaldo = Math.max(0, cuenta.saldoVencido - Number(monto));
-        const formattedDate = fechaPago;
-
-        const { error: updateError } = await supabase
-          .from("cuenta_cartera")
-          .update({
-            ult_pago: formattedDate,
-            saldo_vencido: nuevoSaldo,
-          })
-          .eq("id", cuenta.id);
-
-        if (updateError) throw updateError;
-
-        onActualizarCuenta?.(cuenta.id, {
-          saldoVencido: nuevoSaldo,
-          ultPago: formattedDate,
-        });
-      } else if (acuerdo) {
-        const nuevoSaldoDeuda = Math.max(0, acuerdo.montodeuda - Number(monto));
-        const formattedDate = fechaPago;
-
-        if (nuevoSaldoDeuda <= 0) {
-          const { error: deleteError } = await supabase
-            .from("acuerdos")
-            .delete()
-            .eq("id", acuerdo.id);
-
-          if (deleteError) throw deleteError;
-
-          onActualizarAcuerdo?.(acuerdo.id, {
-            deleted: true,
-          });
-        } else {
-          const { error: updateError } = await supabase
-            .from("acuerdos")
-            .update({
-              fecha_pago: formattedDate,
-              monto_deuda: nuevoSaldoDeuda,
-            })
-            .eq("id", acuerdo.id);
-
-          if (updateError) throw updateError;
-
-          onActualizarAcuerdo?.(acuerdo.id, {
-            montodeuda: nuevoSaldoDeuda,
-            fechaPago: formattedDate,
-          });
-        }
+      if (acuerdoActualizado) {
+        onActualizarAcuerdo?.(acuerdoActualizado.id, acuerdoActualizado.updates);
       }
 
       // Reset form

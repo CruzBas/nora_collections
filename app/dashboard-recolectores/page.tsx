@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { fetchCuentasCartera, fetchTareasPendientes, crearTarea, completarTarea } from "@/lib/appdata";
 import { CuentaCartera, EtapaCobranza } from "@/app/components/types";
 import Tareas from "@/app/components/tareas";
 import BarraSuperior from "@/app/components/barra-superior";
@@ -28,24 +29,8 @@ export default function Dashboard() {
   const [busqueda, setBusqueda] = useState("");
 
   const fetchData = async (userId: string) => {
-    // Fetch cuentas
-    const { data: cData } = await supabase.from('cuenta_cartera').select('*').eq('user_id', userId);
-    if (cData) {
-      setCuentas(cData.map((item: any) => ({
-        id: item.id,
-        cliente: item.cliente,
-        ultPago: item.ult_pago,
-        saldoVencido: item.saldo_vencido,
-        diasMora: item.dias_mora,
-        etapa: item.etapa
-      })));
-    }
-
-    // Fetch tareas
-    const { data: tData } = await supabase.from('tareas').select('*').eq('user_id', userId).eq('completado', false);
-    if (tData) {
-      setTareas(tData);
-    }
+    setCuentas(await fetchCuentasCartera(userId));
+    setTareas(await fetchTareasPendientes(userId));
   };
 
   useEffect(() => {
@@ -63,15 +48,14 @@ export default function Dashboard() {
 
   const handleAddTarea = async (nombre: string, descripcion: string) => {
     if (!user) return;
-    const newTarea = { user_id: user.id, nombre, descripcion };
-    const { data, error } = await supabase.from('tareas').insert([newTarea]).select();
-    if (!error && data) {
-      setTareas(prev => [...prev, data[0]]);
+    const nuevaTarea = await crearTarea(user.id, nombre, descripcion);
+    if (nuevaTarea) {
+      setTareas(prev => [...prev, nuevaTarea]);
     }
   };
 
   const handleCompletarTarea = async (id: string) => {
-    const { error } = await supabase.from('tareas').update({ completado: true }).eq('id', id);
+    const { error } = await completarTarea(id);
     if (!error) {
       setTareas(prev => prev.filter(t => t.id !== id));
     }

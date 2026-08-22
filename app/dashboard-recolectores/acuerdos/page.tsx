@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { fetchAcuerdos as fetchAcuerdosData, eliminarAcuerdo } from "@/lib/appdata";
 import { Form_acuerdo } from "@/app/components/form_acuerdo";
 import BarraSuperior from "@/app/components/barra-superior";
 import Card from "@/app/components/card";
@@ -13,26 +14,7 @@ export default function Acuerdos() {
     const fetchAcuerdos = async () => {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
-
-        const { data, error } = await supabase.from('acuerdos').select('*').eq('user_id', user.id);
-        if (error) {
-            console.error("Error fetching acuerdos:", error);
-        } else if (data) {
-            const mappedData: Acuerdo[] = data.map(item => ({
-                id: item.id,
-                persona: item.persona,
-                fechaVencimiento: item.fecha_vencimiento,
-                montoAcuerdo: item.monto_acuerdo,
-                fechaPago: item.fecha_pago,
-                montodeuda: item.monto_deuda,
-                cuota: item.cuota,
-                fechaAcuerdo: item.fecha_acuerdo,
-                numeroPagos: item.numero_pagos,
-                frecuencia: item.frecuencia,
-                tipoAcuerdo: item.tipo_acuerdo
-            }));
-            setAcuerdos(mappedData);
-        }
+        setAcuerdos(await fetchAcuerdosData(user.id));
     };
 
 
@@ -57,12 +39,7 @@ export default function Acuerdos() {
     const handleEliminarAcuerdo = async (id: string) => {
         // Optimistic update
         setAcuerdos(acuerdos.filter(a => a.id !== id));
-
-        const { error } = await supabase.from('acuerdos').delete().eq('id', id);
-        if (error) {
-            console.error("Error deleting acuerdo:", error);
-            // Optionally revert the update if failed
-        }
+        await eliminarAcuerdo(id);
     };
 
     const handleEditarAcuerdo = (acuerdo: Acuerdo) => {

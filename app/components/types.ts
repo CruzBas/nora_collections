@@ -10,6 +10,9 @@ export interface CuentaCartera {
   saldoVencido: number;
   diasMora: number;
   etapa: EtapaCobranza;
+  // Collector dueño de la cuenta. Solo se llena en las vistas de admin
+  // (fetchTodasCuentas); en las vistas de collector se omite.
+  collectorId?: string;
 }
 
 export interface Tarea {
@@ -54,7 +57,8 @@ export interface Acuerdo {
   numeroPagos: number,
   frecuencia: string,
   tipoAcuerdo: string,
-
+  // Collector dueño del acuerdo. Solo se llena en las vistas de admin.
+  collectorId?: string;
 }
 
 export interface HistorialPago {
@@ -66,6 +70,30 @@ export interface HistorialPago {
   monto: number;
   facturaUrl?: string;
   createdAt: string;
+}
+
+// --- Roles y administración ---
+
+export type Rol = "admin" | "collector";
+
+export interface Perfil {
+  id: string;
+  email: string;
+  nombre: string | null;
+  rol: Rol;
+}
+
+// Fila del reporte de rendimiento por collector (ver get_rendimiento_collectors)
+export interface RendimientoCollector {
+  collectorId: string;
+  nombre: string | null;
+  email: string;
+  totalCuentas: number;
+  montoCartera: number;
+  cuentasRiesgo: number;
+  acuerdosActivos: number;
+  montoRecuperado: number;
+  facturasSubidas: number;
 }
 
 

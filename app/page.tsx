@@ -1,38 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { fetchMiPerfil } from "@/lib/appdata";
 
+// El registro público está deshabilitado: las cuentas solo las crea un
+// admin desde /dashboard-admin/collectors. Esta pantalla es solo login.
 export default function Home() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
-  const [isLogin, setIsLogin] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
+  const [avisoPasswordActualizada, setAvisoPasswordActualizada] = useState(false);
+
+  useEffect(() => {
+    // Viene de /actualizar-password justo después de definir su contraseña
+    if (new URLSearchParams(window.location.search).get("password_actualizada") === "1") {
+      setAvisoPasswordActualizada(true);
+      window.history.replaceState(null, "", "/");
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMsg("");
 
-    if (isLogin) {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setErrorMsg("Error de autenticación: Verifica tus credenciales.");
-      } else {
-        router.push("/dashboard-recolectores");
-      }
-    } else {
-      const { error } = await supabase.auth.signUp({ email, password });
-      if (error) {
-        setErrorMsg(error.message);
-      } else {
-        setErrorMsg("Cuenta creada. Ahora puedes iniciar sesión.");
-        setIsLogin(true);
-      }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      setErrorMsg("Error de autenticación: Verifica tus credenciales.");
+      return;
     }
+
+    const perfil = await fetchMiPerfil();
+    router.push(perfil?.rol === "admin" ? "/dashboard-admin" : "/dashboard-recolectores");
   };
 
   return (
@@ -48,12 +50,15 @@ export default function Home() {
         <div className="p-8 md:p-10 flex flex-col flex-1">
           {/* Encabezado */}
           <div className="mb-8">
-            <h1 className="text-xl font-bold tracking-tight text-zinc-900">
-              {isLogin ? "Portal de Acceso" : "Registro de Sistema"}
-            </h1>
+            <h1 className="text-xl font-bold tracking-tight text-zinc-900">Portal de Acceso</h1>
             <p className="text-xs text-zinc-500 mt-1.5 font-medium tracking-normal">
-              {isLogin ? "Inicie sesión para gestionar su ecosistema operativo." : "Cree sus credenciales operativas."}
+              Inicie sesión para gestionar su ecosistema operativo.
             </p>
+            {avisoPasswordActualizada && (
+              <p className="text-xs text-emerald-700 mt-3 font-medium tracking-normal bg-emerald-50 p-2 rounded border border-emerald-200">
+                Contraseña actualizada. Ya puedes iniciar sesión con tus nuevas credenciales.
+              </p>
+            )}
             {errorMsg && (
               <p className="text-xs text-red-500 mt-3 font-medium tracking-normal bg-red-50 p-2 rounded border border-red-200">
                 {errorMsg}
@@ -117,37 +122,15 @@ export default function Home() {
               </div>
             </div>
 
-
-
             {/* Botón de envío */}
             <button
               type="submit"
               className="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs tracking-widest uppercase py-3.5 px-4 rounded transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-blue-600/10 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
             >
-              <span>{isLogin ? "Autenticar Sistema" : "Crear Credenciales"}</span>
-              <span className="material-symbols-outlined">{isLogin ? "login" : "person_add"}</span>
+              <span>Autenticar Sistema</span>
+              <span className="material-symbols-outlined">login</span>
             </button>
           </form>
-
-          {/* Divisor */}
-          <div className="relative my-8">
-            <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-zinc-200/60" />
-            </div>
-
-          </div>
-
-          {/* Acción secundaria (Solicitar acceso empresarial) */}
-          <button
-            type="button"
-            onClick={() => {
-              setIsLogin(!isLogin);
-              setErrorMsg("");
-            }}
-            className="w-full border border-zinc-300 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 font-bold text-xs tracking-widest uppercase py-3 px-4 rounded transition-colors duration-200 hover:bg-zinc-50/50 focus:outline-none focus:ring-2 focus:ring-zinc-500/20 cursor-pointer text-center"
-          >
-            {isLogin ? "Solicitar Acceso Empresarial" : "Volver a Autenticar"}
-          </button>
         </div>
 
         {/* Información/enlaces del pie de página */}
@@ -163,6 +146,4 @@ export default function Home() {
       </div>
     </div>
   );
-
-
 }

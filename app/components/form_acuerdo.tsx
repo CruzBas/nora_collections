@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase"
+import { fetchCuentasCartera, guardarAcuerdo } from "@/lib/appdata"
 import { Persona, EtapaCobranza, CuentaCartera, Acuerdo } from "./types"
 export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasConAcuerdo = [] }: { acuerdoParaEditar?: Acuerdo | null, onSaved?: () => void, onLimpiar?: () => void, personasConAcuerdo?: string[] }) {
 
@@ -10,19 +11,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
         const fetchCuentas = async () => {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) return;
-
-            const { data } = await supabase.from('cuenta_cartera').select('*').eq('user_id', user.id);
-            if (data) {
-                const mappedData: CuentaCartera[] = data.map(item => ({
-                    id: item.id,
-                    cliente: item.cliente,
-                    ultPago: item.ult_pago,
-                    saldoVencido: item.saldo_vencido,
-                    diasMora: item.dias_mora,
-                    etapa: item.etapa
-                }));
-                setCuentaCartera(mappedData);
-            }
+            setCuentaCartera(await fetchCuentasCartera(user.id));
         };
         fetchCuentas();
     }, []);
@@ -71,25 +60,22 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
 
-        const payload = {
-            user_id: user.id,
-            persona: persona?.cliente || '',
-            monto_acuerdo: String(monto),
-            fecha_pago: fecha || new Date().toISOString().split('T')[0],
-            monto_deuda: Number(monto),
-            cuota: Number(cuotaInicial),
-            fecha_acuerdo: fecha,
-            numero_pagos: Number(numeroPagos),
-            frecuencia: frecuencia,
-            tipo_acuerdo: tipoPago,
-            fecha_vencimiento: "10/12/2026"
-        };
-
-        if (acuerdoParaEditar?.id) {
-            await supabase.from('acuerdos').update(payload).eq('id', acuerdoParaEditar.id);
-        } else {
-            await supabase.from('acuerdos').insert([payload]);
-        }
+        await guardarAcuerdo(
+            {
+                userId: user.id,
+                persona: persona?.cliente || '',
+                montoAcuerdo: monto,
+                fechaPago: fecha || new Date().toISOString().split('T')[0],
+                montoDeuda: Number(monto),
+                cuota: Number(cuotaInicial),
+                fechaAcuerdo: fecha,
+                numeroPagos: Number(numeroPagos),
+                frecuencia: frecuencia,
+                tipoAcuerdo: tipoPago,
+                fechaVencimiento: "10/12/2026",
+            },
+            acuerdoParaEditar?.id
+        );
 
         if (onSaved) {
             onSaved();
