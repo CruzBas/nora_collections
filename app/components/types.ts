@@ -10,9 +10,8 @@ export interface CuentaCartera {
   saldoVencido: number;
   diasMora: number;
   etapa: EtapaCobranza;
-  // Collector dueño de la cuenta. Solo se llena en las vistas de admin
-  // (fetchTodasCuentas); en las vistas de collector se omite.
-  collectorId?: string;
+
+  collectorId?: string | null;
 }
 
 export interface Tarea {

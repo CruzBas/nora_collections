@@ -4,11 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-// A esta pantalla llega el usuario al hacer clic en el link del correo de
-// "restablecer contraseña" que se le manda cuando un admin lo registra (ver
-// app/api/admin/usuarios/route.ts). El link trae una sesión temporal de
-// recuperación; aquí define su contraseña real y de ahí entra a la app
-// normalmente con sus credenciales.
+
 export default function ActualizarPassword() {
   const router = useRouter();
   const [sesionLista, setSesionLista] = useState(false);
@@ -20,8 +16,7 @@ export default function ActualizarPassword() {
   const [exito, setExito] = useState(false);
 
   useEffect(() => {
-    // El cliente de Supabase procesa el token del enlace automáticamente
-    // (detectSessionInUrl) y dispara este evento cuando la sesión ya existe.
+
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" || session) {
         setSesionLista(true);
@@ -29,7 +24,7 @@ export default function ActualizarPassword() {
       }
     });
 
-    // Por si el evento ya había disparado antes de montar el listener
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) setSesionLista(true);
       setVerificando(false);

@@ -589,14 +589,14 @@ export interface NuevaCuentaInput {
     ultPago: string;
 }
 
-/** Crea una cuenta de cartera nueva y la asigna a un collector específico. */
+/** Crea una cuenta de cartera nueva (opcionalmente asignada a un collector o sin asignar). */
 export async function crearCuentaParaCollector(
-    collectorId: string,
+    collectorId: string | null | undefined,
     datos: NuevaCuentaInput
 ): Promise<{ error: Error | null }> {
     const { error } = await supabase.from("cuenta_cartera").insert([
         {
-            user_id: collectorId,
+            user_id: collectorId?.trim() ? collectorId.trim() : null,
             cliente: datos.cliente,
             saldo_vencido: datos.saldoVencido,
             dias_mora: datos.diasMora,
@@ -608,14 +608,15 @@ export async function crearCuentaParaCollector(
     return { error };
 }
 
-/** Reasigna una cuenta de cartera existente a otro collector. */
+/** Reasigna una cuenta de cartera existente a otro collector o la desasigna (null). */
 export async function reasignarCuenta(
     cuentaId: string,
-    nuevoCollectorId: string
+    nuevoCollectorId: string | null | undefined
 ): Promise<{ error: Error | null }> {
+    const targetUserId = nuevoCollectorId?.trim() ? nuevoCollectorId.trim() : null;
     const { error } = await supabase
         .from("cuenta_cartera")
-        .update({ user_id: nuevoCollectorId })
+        .update({ user_id: targetUserId })
         .eq("id", cuentaId);
     if (error) console.error("Error reasignando cuenta:", error);
     return { error };
