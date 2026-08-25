@@ -159,10 +159,10 @@ export async function actualizarEtapaCuenta(
     return { error };
 }
 
-/** Actualiza campos parciales (saldo, último pago, etc.) de una cuenta. */
+/** Actualiza campos de una cuenta. */
 export async function actualizarCuenta(
     id: string,
-    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "etapa" | "cliente" | "telefono">>
+    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "etapa" | "cliente" | "telefono" | "collectorId">>
 ): Promise<{ error: Error | null }> {
     const payload: Record<string, unknown> = {};
     if (updates.saldoVencido !== undefined) payload.saldo_vencido = updates.saldoVencido;
@@ -171,6 +171,9 @@ export async function actualizarCuenta(
     if (updates.etapa !== undefined) payload.etapa = updates.etapa;
     if (updates.cliente !== undefined) payload.cliente = updates.cliente;
     if (updates.telefono !== undefined) payload.telefono = updates.telefono;
+    if (updates.collectorId !== undefined) {
+        payload.user_id = updates.collectorId?.trim() ? updates.collectorId.trim() : null;
+    }
 
     const { error } = await supabase.from("cuenta_cartera").update(payload).eq("id", id);
     if (error) console.error("Error updating cuenta:", error);

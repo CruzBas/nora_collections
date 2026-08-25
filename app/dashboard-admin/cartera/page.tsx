@@ -10,6 +10,7 @@ import { fetchTodasCuentas, fetchCollectors, reasignarCuenta } from "@/lib/appda
 export default function CarteraAdmin() {
   const [cuentas, setCuentas] = useState<CuentaCartera[]>([]);
   const [collectors, setCollectors] = useState<Perfil[]>([]);
+  const [cuentaSeleccionada, setCuentaSeleccionada] = useState<CuentaCartera | null>(null);
   const [cargando, setCargando] = useState(true);
 
   const cargarDatos = async () => {
@@ -20,6 +21,10 @@ export default function CarteraAdmin() {
     setCuentas(cuentasData);
     setCollectors(collectorsData);
     setCargando(false);
+    setCuentaSeleccionada((prev) => {
+      if (!prev) return null;
+      return cuentasData.find((c) => c.id === prev.id) || null;
+    });
   };
 
   useEffect(() => {
@@ -32,6 +37,9 @@ export default function CarteraAdmin() {
     setCuentas((prev) =>
       prev.map((c) => (c.id === cuentaId ? { ...c, collectorId: val } : c))
     );
+    setCuentaSeleccionada((prev) =>
+      prev && prev.id === cuentaId ? { ...prev, collectorId: val } : prev
+    );
     await reasignarCuenta(cuentaId, val);
   };
 
@@ -41,7 +49,7 @@ export default function CarteraAdmin() {
       <main className="p-8 flex flex-col flex-1 gap-3">
         <h1 className="text-2xl font-bold text-zinc-900">Gestión de cartera</h1>
         <h3 className="text-md text-zinc-900">
-          Da de alta clientes/cuentas y asígnalos a un cobrador, guárdalos sin asignar o expórtalos en CSV.
+          Da de alta clientes/cuentas, selecciónalos en la tabla para editarlos en el formulario, reasígnalos o expórtalos en CSV.
         </h3>
 
         {cargando ? (
@@ -57,8 +65,21 @@ export default function CarteraAdmin() {
               </div>
             )}
             <div className="flex flex-col lg:flex-row gap-4 mt-4 flex-1">
-              <NuevaCuentaForm collectors={collectors} onCreada={cargarDatos} />
-              <TablaCarteraAdmin cuentas={cuentas} collectors={collectors} onReasignar={handleReasignar} />
+              <NuevaCuentaForm
+                collectors={collectors}
+                onCreada={cargarDatos}
+                cuentaParaEditar={cuentaSeleccionada}
+                onCancelarEdicion={() => setCuentaSeleccionada(null)}
+              />
+              <TablaCarteraAdmin
+                cuentas={cuentas}
+                collectors={collectors}
+                onReasignar={handleReasignar}
+                cuentaSeleccionadaId={cuentaSeleccionada?.id}
+                onSeleccionarCuenta={(c) =>
+                  setCuentaSeleccionada((prev) => (prev?.id === c.id ? null : c))
+                }
+              />
             </div>
           </>
         )}

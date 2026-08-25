@@ -6,9 +6,17 @@ interface TablaCarteraAdminProps {
   cuentas: CuentaCartera[];
   collectors: Perfil[];
   onReasignar: (cuentaId: string, nuevoCollectorId: string) => void;
+  cuentaSeleccionadaId?: string | null;
+  onSeleccionarCuenta?: (cuenta: CuentaCartera) => void;
 }
 
-export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: TablaCarteraAdminProps) {
+export default function TablaCarteraAdmin({
+  cuentas,
+  collectors,
+  onReasignar,
+  cuentaSeleccionadaId,
+  onSeleccionarCuenta,
+}: TablaCarteraAdminProps) {
   const [filtroCollector, setFiltroCollector] = useState("todos");
 
   const collectorPorId = useMemo(() => {
@@ -70,6 +78,7 @@ export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: 
           <h3 className="text-base font-bold text-zinc-900">Cartera completa</h3>
           <p className="text-xs text-zinc-500 mt-0.5">
             {cuentas.length} {cuentas.length === 1 ? "cuenta" : "cuentas"} totales ({sinAsignarCount} sin asignar)
+            {onSeleccionarCuenta && " — Haz clic en una fila o en 'Editar' para modificarla"}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -112,53 +121,94 @@ export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: 
               <th className="py-4 px-6 text-center">Días mora</th>
               <th className="py-4 px-6">Etapa</th>
               <th className="py-4 px-6">Asignado a</th>
+              <th className="py-4 px-6 text-right">Acción</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {cuentasFiltradas.length > 0 ? (
-              cuentasFiltradas.map((cuenta) => (
-                <tr key={cuenta.id} className="hover:bg-zinc-50/30 transition-colors">
-                  <td className="py-4 px-6 text-sm font-semibold text-zinc-800">
-                    <div className="flex flex-col gap-0.5">
-                      <span>{cuenta.cliente}</span>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400 font-medium">
-                        {cuenta.telefono && (
-                          <a
-                            href={`tel:${cuenta.telefono}`}
-                            className="text-blue-600 hover:text-blue-800 hover:underline font-semibold"
-                            title="Llamar al cliente"
-                          >
-                            📞 {cuenta.telefono}
-                          </a>
-                        )}
-                        <span>Últ. pago: {cuenta.ultPago}</span>
+              cuentasFiltradas.map((cuenta) => {
+                const estaSeleccionada = cuenta.id === cuentaSeleccionadaId;
+                return (
+                  <tr
+                    key={cuenta.id}
+                    onClick={() => onSeleccionarCuenta?.(cuenta)}
+                    className={`transition-colors cursor-pointer ${
+                      estaSeleccionada
+                        ? "bg-blue-50/80 hover:bg-blue-50"
+                        : "hover:bg-zinc-50/60"
+                    }`}
+                  >
+                    <td className="py-4 px-6 text-sm font-semibold text-zinc-800">
+                      <div className="flex flex-col gap-0.5">
+                        <span className={estaSeleccionada ? "text-blue-700 font-bold" : ""}>
+                          {cuenta.cliente}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400 font-medium">
+                          {cuenta.telefono && (
+                            <a
+                              href={`tel:${cuenta.telefono}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="text-blue-600 hover:text-blue-800 hover:underline font-semibold"
+                              title="Llamar al cliente"
+                            >
+                              📞 {cuenta.telefono}
+                            </a>
+                          )}
+                          <span>Últ. pago: {cuenta.ultPago}</span>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="py-4 px-6 text-sm font-semibold text-zinc-900">${cuenta.saldoVencido?.toLocaleString("es-MX") ?? 0}</td>
-                  <td className="py-4 px-6 text-center text-sm font-semibold text-zinc-700">{cuenta.diasMora}</td>
-                  <td className="py-4 px-6 text-sm text-zinc-700">{cuenta.etapa}</td>
-                  <td className="py-4 px-6">
-                    <select
-                      value={cuenta.collectorId ?? ""}
-                      onChange={(e) => onReasignar(cuenta.id, e.target.value)}
-                      className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
-                        cuenta.collectorId
-                          ? "border-zinc-200 bg-white text-zinc-700"
-                          : "border-amber-300 bg-amber-50/50 text-amber-800"
-                      }`}
-                    >
-                      <option value="">Sin asignar</option>
-                      {collectors.map((c) => (
-                        <option key={c.id} value={c.id}>{c.nombre || c.email}</option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))
+                    </td>
+                    <td className="py-4 px-6 text-sm font-semibold text-zinc-900">
+                      ${cuenta.saldoVencido?.toLocaleString("es-MX") ?? 0}
+                    </td>
+                    <td className="py-4 px-6 text-center text-sm font-semibold text-zinc-700">
+                      {cuenta.diasMora}
+                    </td>
+                    <td className="py-4 px-6 text-sm text-zinc-700">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-700">
+                        {cuenta.etapa}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6">
+                      <select
+                        value={cuenta.collectorId ?? ""}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => onReasignar(cuenta.id, e.target.value)}
+                        className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+                          cuenta.collectorId
+                            ? "border-zinc-200 bg-white text-zinc-700"
+                            : "border-amber-300 bg-amber-50/50 text-amber-800"
+                        }`}
+                      >
+                        <option value="">Sin asignar</option>
+                        {collectors.map((c) => (
+                          <option key={c.id} value={c.id}>{c.nombre || c.email}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-4 px-6 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSeleccionarCuenta?.(cuenta);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                          estaSeleccionada
+                            ? "bg-blue-600 text-white shadow-sm"
+                            : "bg-zinc-100 hover:bg-zinc-200 text-zinc-700"
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[15px]">edit</span>
+                        {estaSeleccionada ? "Editando" : "Editar"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-sm text-zinc-400 font-medium">
+                <td colSpan={6} className="py-8 text-center text-sm text-zinc-400 font-medium">
                   No hay cuentas para este filtro.
                 </td>
               </tr>

@@ -1,16 +1,23 @@
 'use client'
-import { useState } from "react";
-import { crearCuentaParaCollector } from "@/lib/appdata";
-import { EtapaCobranza, Perfil } from "@/app/components/types";
+import { useEffect, useState } from "react";
+import { crearCuentaParaCollector, actualizarCuenta } from "@/lib/appdata";
+import { CuentaCartera, EtapaCobranza, Perfil } from "@/app/components/types";
 
 const etapas: EtapaCobranza[] = ["Pre-legal", "Seguimiento", "Negociación", "Aviso"];
 
 interface NuevaCuentaFormProps {
   collectors: Perfil[];
   onCreada: () => void;
+  cuentaParaEditar?: CuentaCartera | null;
+  onCancelarEdicion?: () => void;
 }
 
-export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFormProps) {
+export default function NuevaCuentaForm({
+  collectors,
+  onCreada,
+  cuentaParaEditar,
+  onCancelarEdicion,
+}: NuevaCuentaFormProps) {
   const [cliente, setCliente] = useState("");
   const [telefono, setTelefono] = useState("");
   const [saldoVencido, setSaldoVencido] = useState<number | ''>('');
@@ -20,6 +27,21 @@ export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFor
   const [collectorId, setCollectorId] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<{ tipo: "success" | "error"; texto: string } | null>(null);
+
+  useEffect(() => {
+    if (cuentaParaEditar) {
+      setCliente(cuentaParaEditar.cliente || "");
+      setTelefono(cuentaParaEditar.telefono || "");
+      setSaldoVencido(cuentaParaEditar.saldoVencido ?? '');
+      setDiasMora(cuentaParaEditar.diasMora ?? '');
+      setEtapa(cuentaParaEditar.etapa || "Seguimiento");
+      setUltPago(cuentaParaEditar.ultPago || new Date().toISOString().split("T")[0]);
+      setCollectorId(cuentaParaEditar.collectorId || "");
+      setMensaje(null);
+    } else {
+      limpiar();
+    }
+  }, [cuentaParaEditar]);
 
   const limpiar = () => {
     setCliente("");
@@ -31,6 +53,14 @@ export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFor
     setCollectorId("");
   };
 
+  const handleCancelar = () => {
+    limpiar();
+    setMensaje(null);
+    if (onCancelarEdicion) {
+      onCancelarEdicion();
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cliente.trim()) {
@@ -40,35 +70,80 @@ export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFor
 
     setGuardando(true);
     setMensaje(null);
-    const { error } = await crearCuentaParaCollector(collectorId || null, {
-      cliente: cliente.trim(),
-      telefono: telefono.trim() || null,
-      saldoVencido: Number(saldoVencido) || 0,
-      diasMora: Number(diasMora) || 0,
-      etapa,
-      ultPago,
-    });
-    setGuardando(false);
 
-    if (error) {
-      setMensaje({ tipo: "error", texto: "No se pudo crear la cuenta. Intenta de nuevo." });
-      return;
+    if (cuentaParaEditar) {
+      const { error } = await actualizarCuenta(cuentaParaEditar.id, {
+        cliente: cliente.trim(),
+        telefono: telefono.trim() || null,
+        saldoVencido: Number(saldoVencido) || 0,
+        diasMora: Number(diasMora) || 0,
+        etapa,
+        ultPago,
+        collectorId: collectorId || null,
+      });
+
+      setGuardando(false);
+
+      if (error) {
+        setMensaje({ tipo: "error", texto: "No se pudieron guardar los cambios. Intenta de nuevo." });
+        return;
+      }
+
+      setMensaje({
+        tipo: "success",
+        texto: "Cuenta actualizada correctamente.",
+      });
+      onCreada();
+    } else {
+      const { error } = await crearCuentaParaCollector(collectorId || null, {
+        cliente: cliente.trim(),
+        telefono: telefono.trim() || null,
+        saldoVencido: Number(saldoVencido) || 0,
+        diasMora: Number(diasMora) || 0,
+        etapa,
+        ultPago,
+      });
+      setGuardando(false);
+
+      if (error) {
+        setMensaje({ tipo: "error", texto: "No se pudo crear la cuenta. Intenta de nuevo." });
+        return;
+      }
+
+      setMensaje({
+        tipo: "success",
+        texto: collectorId
+          ? "Cuenta creada y asignada correctamente."
+          : "Cuenta creada sin asignar (pendiente de asignación).",
+      });
+      limpiar();
+      onCreada();
     }
-
-    setMensaje({
-      tipo: "success",
-      texto: collectorId
-        ? "Cuenta creada y asignada correctamente."
-        : "Cuenta creada sin asignar (pendiente de asignación).",
-    });
-    limpiar();
-    onCreada();
   };
 
   return (
     <section className="bg-white border border-zinc-200/80 rounded-xl shadow-sm p-6 flex flex-col gap-4 w-full lg:w-[360px]">
-      <h3 className="text-base font-bold text-zinc-900">Nueva cuenta de cartera</h3>
-      <p className="text-xs text-zinc-500">Da de alta a un cliente y asígnalo a un collector o guárdalo sin asignar.</p>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h3 className="text-base font-bold text-zinc-900">
+            {cuentaParaEditar ? "Editar cuenta" : "Nueva cuenta de cartera"}
+          </h3>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            {cuentaParaEditar
+              ? "Modifica los datos del cliente seleccionado."
+              : "Da de alta a un cliente y asígnalo a un collector o guárdalo sin asignar."}
+          </p>
+        </div>
+        {cuentaParaEditar && (
+          <button
+            type="button"
+            onClick={handleCancelar}
+            className="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition-colors"
+          >
+            + Nueva cuenta
+          </button>
+        )}
+      </div>
 
       {mensaje && (
         <div
@@ -165,13 +240,30 @@ export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFor
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={guardando}
-          className="mt-2 w-full h-11 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-sm transition-colors"
-        >
-          {guardando ? "Guardando..." : collectorId ? "Crear y asignar cuenta" : "Crear cuenta (sin asignar)"}
-        </button>
+        <div className="flex gap-2 mt-2">
+          {cuentaParaEditar && (
+            <button
+              type="button"
+              onClick={handleCancelar}
+              className="h-11 px-4 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-700 font-semibold text-sm transition-colors"
+            >
+              Cancelar
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={guardando}
+            className="flex-1 h-11 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-sm transition-colors"
+          >
+            {guardando
+              ? "Guardando..."
+              : cuentaParaEditar
+              ? "Guardar cambios"
+              : collectorId
+              ? "Crear y asignar cuenta"
+              : "Crear cuenta (sin asignar)"}
+          </button>
+        </div>
       </form>
     </section>
   );
