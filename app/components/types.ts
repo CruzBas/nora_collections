@@ -6,6 +6,7 @@ export type EtapaCobranza = "Pre-legal" | "Seguimiento" | "Negociación" | "Avis
 export interface CuentaCartera {
   id: string;
   cliente: string;
+  telefono?: string | null;
   ultPago: string;
   saldoVencido: number;
   diasMora: number;

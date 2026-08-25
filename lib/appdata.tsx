@@ -40,6 +40,7 @@ function mapCuentaCartera(row: any): CuentaCartera {
     return {
         id: row.id,
         cliente: row.cliente,
+        telefono: row.telefono ?? null,
         ultPago: row.ult_pago,
         saldoVencido: Number(row.saldo_vencido),
         diasMora: row.dias_mora,
@@ -161,7 +162,7 @@ export async function actualizarEtapaCuenta(
 /** Actualiza campos parciales (saldo, último pago, etc.) de una cuenta. */
 export async function actualizarCuenta(
     id: string,
-    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "etapa" | "cliente">>
+    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "etapa" | "cliente" | "telefono">>
 ): Promise<{ error: Error | null }> {
     const payload: Record<string, unknown> = {};
     if (updates.saldoVencido !== undefined) payload.saldo_vencido = updates.saldoVencido;
@@ -169,6 +170,7 @@ export async function actualizarCuenta(
     if (updates.diasMora !== undefined) payload.dias_mora = updates.diasMora;
     if (updates.etapa !== undefined) payload.etapa = updates.etapa;
     if (updates.cliente !== undefined) payload.cliente = updates.cliente;
+    if (updates.telefono !== undefined) payload.telefono = updates.telefono;
 
     const { error } = await supabase.from("cuenta_cartera").update(payload).eq("id", id);
     if (error) console.error("Error updating cuenta:", error);
@@ -583,6 +585,7 @@ export async function fetchTodosLosAcuerdos(): Promise<Acuerdo[]> {
 
 export interface NuevaCuentaInput {
     cliente: string;
+    telefono?: string | null;
     saldoVencido: number;
     diasMora: number;
     etapa: EtapaCobranza;
@@ -598,6 +601,7 @@ export async function crearCuentaParaCollector(
         {
             user_id: collectorId?.trim() ? collectorId.trim() : null,
             cliente: datos.cliente,
+            telefono: datos.telefono?.trim() ? datos.telefono.trim() : null,
             saldo_vencido: datos.saldoVencido,
             dias_mora: datos.diasMora,
             etapa: datos.etapa,

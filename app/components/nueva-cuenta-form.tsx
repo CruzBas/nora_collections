@@ -12,6 +12,7 @@ interface NuevaCuentaFormProps {
 
 export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFormProps) {
   const [cliente, setCliente] = useState("");
+  const [telefono, setTelefono] = useState("");
   const [saldoVencido, setSaldoVencido] = useState<number | ''>('');
   const [diasMora, setDiasMora] = useState<number | ''>('');
   const [etapa, setEtapa] = useState<EtapaCobranza>("Seguimiento");
@@ -22,6 +23,7 @@ export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFor
 
   const limpiar = () => {
     setCliente("");
+    setTelefono("");
     setSaldoVencido('');
     setDiasMora('');
     setEtapa("Seguimiento");
@@ -40,6 +42,7 @@ export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFor
     setMensaje(null);
     const { error } = await crearCuentaParaCollector(collectorId || null, {
       cliente: cliente.trim(),
+      telefono: telefono.trim() || null,
       saldoVencido: Number(saldoVencido) || 0,
       diasMora: Number(diasMora) || 0,
       etapa,
@@ -86,6 +89,17 @@ export default function NuevaCuentaForm({ collectors, onCreada }: NuevaCuentaFor
             value={cliente}
             onChange={(e) => setCliente(e.target.value)}
             placeholder="Nombre del cliente"
+            className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Teléfono (opcional)</label>
+          <input
+            type="tel"
+            value={telefono}
+            onChange={(e) => setTelefono(e.target.value)}
+            placeholder="Ej. +52 55 1234 5678"
             className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
           />
         </div>

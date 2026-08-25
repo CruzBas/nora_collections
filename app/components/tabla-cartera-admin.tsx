@@ -31,7 +31,7 @@ export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: 
   const exportarCSV = () => {
     if (cuentasFiltradas.length === 0) return;
 
-    const encabezados = ["ID", "Cliente", "Saldo Vencido", "Días Mora", "Etapa", "Último Pago", "Cobrador Asignado", "ID Cobrador"];
+    const encabezados = ["ID", "Cliente", "Teléfono", "Saldo Vencido", "Días Mora", "Etapa", "Último Pago", "Cobrador Asignado", "ID Cobrador"];
     
     const filas = cuentasFiltradas.map((c) => {
       const cobrador = c.collectorId ? collectorPorId.get(c.collectorId) : null;
@@ -40,6 +40,7 @@ export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: 
       return [
         `"${c.id}"`,
         `"${(c.cliente || "").replace(/"/g, '""')}"`,
+        `"${(c.telefono || "").replace(/"/g, '""')}"`,
         c.saldoVencido ?? 0,
         c.diasMora ?? 0,
         `"${c.etapa || ""}"`,
@@ -118,9 +119,20 @@ export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: 
               cuentasFiltradas.map((cuenta) => (
                 <tr key={cuenta.id} className="hover:bg-zinc-50/30 transition-colors">
                   <td className="py-4 px-6 text-sm font-semibold text-zinc-800">
-                    <div className="flex flex-col">
+                    <div className="flex flex-col gap-0.5">
                       <span>{cuenta.cliente}</span>
-                      <span className="text-[11px] text-zinc-400 font-medium">Últ. pago: {cuenta.ultPago}</span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400 font-medium">
+                        {cuenta.telefono && (
+                          <a
+                            href={`tel:${cuenta.telefono}`}
+                            className="text-blue-600 hover:text-blue-800 hover:underline font-semibold"
+                            title="Llamar al cliente"
+                          >
+                            📞 {cuenta.telefono}
+                          </a>
+                        )}
+                        <span>Últ. pago: {cuenta.ultPago}</span>
+                      </div>
                     </div>
                   </td>
                   <td className="py-4 px-6 text-sm font-semibold text-zinc-900">${cuenta.saldoVencido?.toLocaleString("es-MX") ?? 0}</td>

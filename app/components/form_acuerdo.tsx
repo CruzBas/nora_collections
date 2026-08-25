@@ -135,7 +135,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                                 )
                                 .map((cuenta) => (
                                     <option key={cuenta.id} value={cuenta.id}>
-                                        {cuenta.cliente}
+                                        {cuenta.cliente}{cuenta.telefono ? ` (${cuenta.telefono})` : ""}
                                     </option>
                                 ))
                             }
