@@ -660,3 +660,49 @@ export async function fetchRendimientoCollectors(): Promise<RendimientoCollector
     }
     return (data ?? []).map(mapRendimiento);
 }
+
+export interface MetricasAdmin {
+    totalCollectors: number;
+    totalCuentas: number;
+    montoCartera: number;
+    montoRecuperado: number;
+    cuentasRiesgo: number;
+}
+
+
+export async function fetchMetricasAdmin(): Promise<MetricasAdmin> {
+    const [collectorsRes, cuentasRes, pagosRes] = await Promise.all([
+        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "collector"),
+        supabase.from("cuenta_cartera").select("saldo_vencido, etapa"),
+        supabase.from("historial_pagos").select("monto"),
+    ]);
+
+    if (collectorsRes.error) console.error("Error fetching collectors count:", collectorsRes.error);
+    if (cuentasRes.error) console.error("Error fetching cuentas para metricas:", cuentasRes.error);
+    if (pagosRes.error) console.error("Error fetching pagos para metricas:", pagosRes.error);
+
+    const totalCollectors = collectorsRes.count ?? 0;
+
+    const cuentas = cuentasRes.data ?? [];
+    const totalCuentas = cuentas.length;
+    const montoCartera = cuentas.reduce((acc, c) => acc + (Number(c.saldo_vencido) || 0), 0);
+
+    // Cuentas en riesgo: cuentas en estado prelegal (case-insensitive y tolerante a guiones/espacios)
+    const cuentasRiesgo = cuentas.filter((c) => {
+        if (!c.etapa) return false;
+        const normalizado = c.etapa.toLowerCase().replace(/[-_ ]/g, "");
+        return normalizado === "prelegal";
+    }).length;
+
+    const pagos = pagosRes.data ?? [];
+    const montoRecuperado = pagos.reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
+
+    return {
+        totalCollectors,
+        totalCuentas,
+        montoCartera,
+        montoRecuperado,
+        cuentasRiesgo,
+    };
+}
+
