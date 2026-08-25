@@ -13,47 +13,39 @@ export default function Cartera() {
 
     const [cuentas, setCuentas] = useState<CuentaCartera[]>([]);
 
-    useEffect(() => {
-        const fetchCuentas = async () => {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return;
-            setCuentas(await fetchCuentasCartera(user.id));
-        };
-        fetchCuentas();
-    }, []);
-
     const [acuerdos, setAcuerdos] = useState<Acuerdo[]>([]);
-    const fetchAcuerdos = async () => {
+
+    const cargarDatos = async () => {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
-        setAcuerdos(await fetchAcuerdosData(user.id));
+        const [cuentasData, acuerdosData] = await Promise.all([
+            fetchCuentasCartera(user.id),
+            fetchAcuerdosData(user.id),
+        ]);
+        setCuentas(cuentasData);
+        setAcuerdos(acuerdosData);
     };
+
+    useEffect(() => {
+        cargarDatos();
+    }, []);
 
     const cuentasActivas = cuentas.length;
 
-    //Suma de todos los acuerdos
+    // Suma de montos de la cartera
     const montoCartera = cuentas.reduce(
         (total, cuenta) => total + Number(cuenta.saldoVencido),
         0
     );
 
-    //cuentas en etapa de riesgo critico
+    // Cuentas en etapa de riesgo (Pre-legal)
     const cuentasRiesgoCritico = cuentas.filter(
         (cuenta) =>
-            cuenta.etapa === "Pre-legal" ||
-            cuenta.etapa === "Aviso"
+            cuenta.etapa && cuenta.etapa.toLowerCase().replace(/[-_ ]/g, "") === "prelegal"
     );
 
     const riesgoCritico = cuentasRiesgoCritico.length;
-
-    const totalRiesgo = riesgoCritico;
-
-    useEffect(() => {
-        fetchAcuerdos();
-    }, []);
-    const acuerdosPago = acuerdos.length
-
-
+    const acuerdosPago = acuerdos.length;
 
     const cambiarEtapa = async (
         id: string,
@@ -67,7 +59,6 @@ export default function Cartera() {
                     : cuenta
             )
         );
-
 
         await actualizarEtapaCuenta(id, etapa);
     };
@@ -84,36 +75,35 @@ export default function Cartera() {
         <div className="flex flex-col flex-1 min-h-screen bg-slate-50/50 text-zinc-800 pb-12 select-none">
             <BarraSuperior
                 pantalla={"Cartera"}
-
             />
             <main className="p-8 flex flex-col flex-1 gap-3">
                 <h1 className="text-2xl font-bold text-zinc-900">Cartera de clientes</h1>
-                <h3 className="text-md  text-zinc-900">Gestion y seguimiento de cuentas asignadas</h3>
-                <div className="flex flex-row flex-wrap gap-13 mt-4 flex-1 " >
-
+                <h3 className="text-md text-zinc-900">Gestión y seguimiento de cuentas asignadas</h3>
+                <div className="flex flex-row flex-wrap gap-4 mt-4 flex-1">
                     <Card
                         title="Total de cuentas"
                         value={cuentasActivas}
                         icon="groups"
-                        footer="2.3%"
-                        iconFooter="trending_up"
-                        color="blue" />
+                        footer=""
+                        iconFooter=""
+                        color="blue"
+                    />
 
                     <Card
                         title="Monto por recuperar"
-                        value={montoCartera}
+                        value={montoCartera.toFixed(2)}
                         icon="wallet"
-                        footer="4.3%"
-                        iconFooter="trending_down"
+                        footer=""
+                        iconFooter=""
                         color="green"
                     />
                     <Card
-                        title="Riesgo Critico "
+                        title="Riesgo Crítico"
                         value={riesgoCritico}
                         icon="warning"
                         footer=""
                         iconFooter=""
-                        color="red "
+                        color="red"
                     />
                     <Card
                         title="Promesas de pago"
@@ -121,11 +111,8 @@ export default function Cartera() {
                         icon="handshake"
                         footer=""
                         iconFooter=""
-                        color="red "
+                        color="red"
                     />
-
-
-
                 </div>
                 <TablaCartera
                     cuentas={cuentas}

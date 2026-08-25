@@ -68,20 +68,20 @@ export default function Acuerdos() {
                     <div className="flex flex-row flex-wrap gap-3 mt-4">
                         <Card
                             title="Monto según acuerdos"
-                            value={sumaAcuerdos}
+                            value={sumaAcuerdos.toFixed(2)}
                             icon="local_atm"
-                            iconFooter="arrow_upward"
-                            footer="342,850 respecto al mes pasado"
-                            color="border-t-blue-600"
+                            iconFooter=""
+                            footer=""
+                            color="blue"
                         />
 
                         <Card
                             title="Acuerdos activos"
                             value={acuerdosActivos}
                             icon="description"
-                            iconFooter="arrow_upward"
-                            footer="2 respecto al mes pasado"
-                            color="border-t-green-600"
+                            iconFooter=""
+                            footer=""
+                            color="green"
                         />
 
 

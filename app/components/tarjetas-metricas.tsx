@@ -53,10 +53,10 @@ export default function TarjetasMetricas() {
 
   const cuentasRiesgoCritico = cuentas.filter(
     (cuenta) =>
-      cuenta.etapa === "Pre-legal" ||
-      cuenta.etapa === "Aviso"
+      cuenta.etapa && cuenta.etapa.toLowerCase().replace(/[-_ ]/g, "") === "prelegal"
   );
   const riesgoCritico = cuentasRiesgoCritico.length;
+  const cuentasMoraMas60 = cuentas.filter((c) => Number(c.diasMora) > 60).length;
 
   return (
     <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -174,7 +174,7 @@ export default function TarjetasMetricas() {
             <line x1="12" y1="8" x2="12" y2="12" />
             <line x1="12" y1="16" x2="12.01" y2="16" />
           </svg>
-          <span>42 cuentas en mora &gt; 60 días</span>
+          <span>{cuentasMoraMas60} {cuentasMoraMas60 === 1 ? "cuenta" : "cuentas"} en mora &gt; 60 días</span>
         </div>
       </div>
     </section>
