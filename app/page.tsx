@@ -20,6 +20,15 @@ export default function Home() {
     if (new URLSearchParams(window.location.search).get("password_actualizada") === "1") {
       setAvisoPasswordActualizada(true);
       window.history.replaceState(null, "", "/");
+      return;
+    }
+
+    // Red de seguridad: si el link de recuperación cae aquí en vez de en
+    // /actualizar-password (p. ej. porque esa URL no está en la lista de
+    // Redirect URLs del proyecto de Supabase), lo mandamos para allá sin
+    // perder el token que trae en el hash.
+    if (window.location.hash.includes("type=recovery")) {
+      window.location.replace("/actualizar-password" + window.location.hash);
     }
   }, []);
 

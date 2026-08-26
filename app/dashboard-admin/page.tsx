@@ -6,26 +6,32 @@ import Card from "@/app/components/card";
 import TablaRendimientoCollectors from "@/app/components/tabla-rendimiento-collectors";
 import ModalDetalleCollector from "@/app/components/modal-detalle-collector";
 import { RendimientoCollector } from "@/app/components/types";
-import { fetchRendimientoCollectors } from "@/lib/appdata";
+import { fetchRendimientoCollectors, fetchMetricasAdmin, MetricasAdmin } from "@/lib/appdata";
 
 export default function DashboardAdmin() {
   const [rendimiento, setRendimiento] = useState<RendimientoCollector[]>([]);
+  const [metricas, setMetricas] = useState<MetricasAdmin>({
+    totalCollectors: 0,
+    totalCuentas: 0,
+    montoCartera: 0,
+    montoRecuperado: 0,
+    cuentasRiesgo: 0,
+  });
   const [cargando, setCargando] = useState(true);
   const [collectorDetalle, setCollectorDetalle] = useState<RendimientoCollector | null>(null);
 
   useEffect(() => {
     const cargar = async () => {
-      setRendimiento(await fetchRendimientoCollectors());
+      const [rendimientoData, metricasData] = await Promise.all([
+        fetchRendimientoCollectors(),
+        fetchMetricasAdmin(),
+      ]);
+      setRendimiento(rendimientoData);
+      setMetricas(metricasData);
       setCargando(false);
     };
     cargar();
   }, []);
-
-  const totalCollectors = rendimiento.length;
-  const totalCuentas = rendimiento.reduce((acc, r) => acc + r.totalCuentas, 0);
-  const montoCartera = rendimiento.reduce((acc, r) => acc + r.montoCartera, 0);
-  const montoRecuperado = rendimiento.reduce((acc, r) => acc + r.montoRecuperado, 0);
-  const cuentasRiesgo = rendimiento.reduce((acc, r) => acc + r.cuentasRiesgo, 0);
 
   return (
     <div className="flex flex-col flex-1 min-h-screen bg-slate-50/50 text-zinc-800 pb-12 select-none">
@@ -41,11 +47,11 @@ export default function DashboardAdmin() {
         ) : (
           <>
             <div className="flex flex-row flex-wrap gap-6">
-              <Card title="Collectors activos" value={totalCollectors} icon="groups" footer="" iconFooter="" color="blue" />
-              <Card title="Cuentas en cartera" value={totalCuentas} icon="wallet" footer="" iconFooter="" color="blue" />
-              <Card title="Monto en cartera" value={montoCartera.toFixed(2)} icon="account_balance" footer="" iconFooter="" color="blue" />
-              <Card title="Monto recuperado" value={montoRecuperado.toFixed(2)} icon="payments" footer="" iconFooter="" color="green" />
-              <Card title="Cuentas en riesgo" value={cuentasRiesgo} icon="warning" footer="" iconFooter="" color="red" />
+              <Card title="Collectors activos" value={metricas.totalCollectors} icon="groups" footer="" iconFooter="" color="blue" />
+              <Card title="Cuentas en cartera" value={metricas.totalCuentas} icon="wallet" footer="" iconFooter="" color="blue" />
+              <Card title="Monto en cartera" value={metricas.montoCartera.toFixed(2)} icon="account_balance" footer="" iconFooter="" color="blue" />
+              <Card title="Monto recuperado" value={metricas.montoRecuperado.toFixed(2)} icon="payments" footer="" iconFooter="" color="green" />
+              <Card title="Cuentas en riesgo" value={metricas.cuentasRiesgo} icon="warning" footer="" iconFooter="" color="red" />
             </div>
 
             <TablaRendimientoCollectors

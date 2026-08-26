@@ -6,9 +6,17 @@ interface TablaCarteraAdminProps {
   cuentas: CuentaCartera[];
   collectors: Perfil[];
   onReasignar: (cuentaId: string, nuevoCollectorId: string) => void;
+  cuentaSeleccionadaId?: string | null;
+  onSeleccionarCuenta?: (cuenta: CuentaCartera) => void;
 }
 
-export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: TablaCarteraAdminProps) {
+export default function TablaCarteraAdmin({
+  cuentas,
+  collectors,
+  onReasignar,
+  cuentaSeleccionadaId,
+  onSeleccionarCuenta,
+}: TablaCarteraAdminProps) {
   const [filtroCollector, setFiltroCollector] = useState("todos");
 
   const collectorPorId = useMemo(() => {
@@ -17,24 +25,91 @@ export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: 
     return mapa;
   }, [collectors]);
 
-  const cuentasFiltradas = filtroCollector === "todos"
-    ? cuentas
-    : cuentas.filter((c) => c.collectorId === filtroCollector);
+  const sinAsignarCount = useMemo(
+    () => cuentas.filter((c) => !c.collectorId).length,
+    [cuentas]
+  );
+
+  const cuentasFiltradas = useMemo(() => {
+    if (filtroCollector === "todos") return cuentas;
+    if (filtroCollector === "sin_asignar") return cuentas.filter((c) => !c.collectorId);
+    return cuentas.filter((c) => c.collectorId === filtroCollector);
+  }, [cuentas, filtroCollector]);
+
+  const exportarCSV = () => {
+    if (cuentasFiltradas.length === 0) return;
+
+    const encabezados = ["ID", "Cliente", "Teléfono", "Saldo Vencido", "Días Mora", "Etapa", "Último Pago", "Cobrador Asignado", "ID Cobrador"];
+    
+    const filas = cuentasFiltradas.map((c) => {
+      const cobrador = c.collectorId ? collectorPorId.get(c.collectorId) : null;
+      const nombreCobrador = cobrador ? (cobrador.nombre || cobrador.email) : "Sin asignar";
+      
+      return [
+        `"${c.id}"`,
+        `"${(c.cliente || "").replace(/"/g, '""')}"`,
+        `"${(c.telefono || "").replace(/"/g, '""')}"`,
+        c.saldoVencido ?? 0,
+        c.diasMora ?? 0,
+        `"${c.etapa || ""}"`,
+        `"${c.ultPago || ""}"`,
+        `"${nombreCobrador.replace(/"/g, '""')}"`,
+        `"${c.collectorId || ""}"`
+      ].join(",");
+    });
+
+    const csvContent = "\uFEFF" + [encabezados.join(","), ...filas].join("\r\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    const fecha = new Date().toISOString().split("T")[0];
+    link.setAttribute("download", `cartera_cuentas_${fecha}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <section className="bg-white border border-zinc-200/80 rounded-xl shadow-sm flex-1 overflow-hidden">
-      <div className="p-6 border-b border-zinc-200 flex items-center justify-between gap-4">
-        <h3 className="text-base font-bold text-zinc-900">Cartera completa</h3>
-        <select
-          value={filtroCollector}
-          onChange={(e) => setFiltroCollector(e.target.value)}
-          className="h-9 px-3 border border-zinc-200 rounded-lg bg-zinc-50 text-xs font-semibold text-zinc-700"
-        >
-          <option value="todos">Todos los collectors</option>
-          {collectors.map((c) => (
-            <option key={c.id} value={c.id}>{c.nombre || c.email}</option>
-          ))}
-        </select>
+      <div className="p-6 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 className="text-base font-bold text-zinc-900">Cartera completa</h3>
+          <p className="text-xs text-zinc-500 mt-0.5">
+            {cuentas.length} {cuentas.length === 1 ? "cuenta" : "cuentas"} totales ({sinAsignarCount} sin asignar)
+            {onSeleccionarCuenta && " — Haz clic en una fila o en 'Editar' para modificarla"}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={exportarCSV}
+            disabled={cuentasFiltradas.length === 0}
+            className="h-9 px-3 border border-zinc-200 hover:border-zinc-300 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs font-semibold text-zinc-700 flex items-center gap-1.5 transition-colors"
+            title="Descargar lista de cuentas en formato CSV"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Exportar CSV
+          </button>
+          <select
+            value={filtroCollector}
+            onChange={(e) => setFiltroCollector(e.target.value)}
+            className="h-9 px-3 border border-zinc-200 rounded-lg bg-zinc-50 text-xs font-semibold text-zinc-700"
+          >
+            <option value="todos">Todos los collectors ({cuentas.length})</option>
+            <option value="sin_asignar">Sin asignar ({sinAsignarCount})</option>
+            {collectors.map((c) => {
+              const count = cuentas.filter((cta) => cta.collectorId === c.id).length;
+              return (
+                <option key={c.id} value={c.id}>
+                  {c.nombre || c.email} ({count})
+                </option>
+              );
+            })}
+          </select>
+        </div>
       </div>
 
       <div className="overflow-x-auto">
@@ -46,40 +121,94 @@ export default function TablaCarteraAdmin({ cuentas, collectors, onReasignar }: 
               <th className="py-4 px-6 text-center">Días mora</th>
               <th className="py-4 px-6">Etapa</th>
               <th className="py-4 px-6">Asignado a</th>
+              <th className="py-4 px-6 text-right">Acción</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {cuentasFiltradas.length > 0 ? (
-              cuentasFiltradas.map((cuenta) => (
-                <tr key={cuenta.id} className="hover:bg-zinc-50/30 transition-colors">
-                  <td className="py-4 px-6 text-sm font-semibold text-zinc-800">
-                    <div className="flex flex-col">
-                      <span>{cuenta.cliente}</span>
-                      <span className="text-[11px] text-zinc-400 font-medium">Últ. pago: {cuenta.ultPago}</span>
-                    </div>
-                  </td>
-                  <td className="py-4 px-6 text-sm font-semibold text-zinc-900">{cuenta.saldoVencido}</td>
-                  <td className="py-4 px-6 text-center text-sm font-semibold text-zinc-700">{cuenta.diasMora}</td>
-                  <td className="py-4 px-6 text-sm text-zinc-700">{cuenta.etapa}</td>
-                  <td className="py-4 px-6">
-                    <select
-                      value={cuenta.collectorId ?? ""}
-                      onChange={(e) => onReasignar(cuenta.id, e.target.value)}
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      {!collectorPorId.has(cuenta.collectorId ?? "") && (
-                        <option value="" disabled>Sin asignar</option>
-                      )}
-                      {collectors.map((c) => (
-                        <option key={c.id} value={c.id}>{c.nombre || c.email}</option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))
+              cuentasFiltradas.map((cuenta) => {
+                const estaSeleccionada = cuenta.id === cuentaSeleccionadaId;
+                return (
+                  <tr
+                    key={cuenta.id}
+                    onClick={() => onSeleccionarCuenta?.(cuenta)}
+                    className={`transition-colors cursor-pointer ${
+                      estaSeleccionada
+                        ? "bg-blue-50/80 hover:bg-blue-50"
+                        : "hover:bg-zinc-50/60"
+                    }`}
+                  >
+                    <td className="py-4 px-6 text-sm font-semibold text-zinc-800">
+                      <div className="flex flex-col gap-0.5">
+                        <span className={estaSeleccionada ? "text-blue-700 font-bold" : ""}>
+                          {cuenta.cliente}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400 font-medium">
+                          {cuenta.telefono && (
+                            <a
+                              href={`tel:${cuenta.telefono}`}
+                              onClick={(e) => e.stopPropagation()}
+                              className="text-blue-600 hover:text-blue-800 hover:underline font-semibold"
+                              title="Llamar al cliente"
+                            >
+                              📞 {cuenta.telefono}
+                            </a>
+                          )}
+                          <span>Últ. pago: {cuenta.ultPago}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-4 px-6 text-sm font-semibold text-zinc-900">
+                      ${cuenta.saldoVencido?.toLocaleString("es-MX") ?? 0}
+                    </td>
+                    <td className="py-4 px-6 text-center text-sm font-semibold text-zinc-700">
+                      {cuenta.diasMora}
+                    </td>
+                    <td className="py-4 px-6 text-sm text-zinc-700">
+                      <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-700">
+                        {cuenta.etapa}
+                      </span>
+                    </td>
+                    <td className="py-4 px-6">
+                      <select
+                        value={cuenta.collectorId ?? ""}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => onReasignar(cuenta.id, e.target.value)}
+                        className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+                          cuenta.collectorId
+                            ? "border-zinc-200 bg-white text-zinc-700"
+                            : "border-amber-300 bg-amber-50/50 text-amber-800"
+                        }`}
+                      >
+                        <option value="">Sin asignar</option>
+                        {collectors.map((c) => (
+                          <option key={c.id} value={c.id}>{c.nombre || c.email}</option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-4 px-6 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSeleccionarCuenta?.(cuenta);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
+                          estaSeleccionada
+                            ? "bg-blue-600 text-white shadow-sm"
+                            : "bg-zinc-100 hover:bg-zinc-200 text-zinc-700"
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[15px]">edit</span>
+                        {estaSeleccionada ? "Editando" : "Editar"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-sm text-zinc-400 font-medium">
+                <td colSpan={6} className="py-8 text-center text-sm text-zinc-400 font-medium">
                   No hay cuentas para este filtro.
                 </td>
               </tr>

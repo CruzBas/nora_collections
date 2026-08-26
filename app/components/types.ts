@@ -6,13 +6,13 @@ export type EtapaCobranza = "Pre-legal" | "Seguimiento" | "Negociación" | "Avis
 export interface CuentaCartera {
   id: string;
   cliente: string;
+  telefono?: string | null;
   ultPago: string;
   saldoVencido: number;
   diasMora: number;
   etapa: EtapaCobranza;
-  // Collector dueño de la cuenta. Solo se llena en las vistas de admin
-  // (fetchTodasCuentas); en las vistas de collector se omite.
-  collectorId?: string;
+
+  collectorId?: string | null;
 }
 
 export interface Tarea {

@@ -40,6 +40,7 @@ function mapCuentaCartera(row: any): CuentaCartera {
     return {
         id: row.id,
         cliente: row.cliente,
+        telefono: row.telefono ?? null,
         ultPago: row.ult_pago,
         saldoVencido: Number(row.saldo_vencido),
         diasMora: row.dias_mora,
@@ -158,10 +159,10 @@ export async function actualizarEtapaCuenta(
     return { error };
 }
 
-/** Actualiza campos parciales (saldo, último pago, etc.) de una cuenta. */
+/** Actualiza campos de una cuenta. */
 export async function actualizarCuenta(
     id: string,
-    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "etapa" | "cliente">>
+    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "etapa" | "cliente" | "telefono" | "collectorId">>
 ): Promise<{ error: Error | null }> {
     const payload: Record<string, unknown> = {};
     if (updates.saldoVencido !== undefined) payload.saldo_vencido = updates.saldoVencido;
@@ -169,6 +170,10 @@ export async function actualizarCuenta(
     if (updates.diasMora !== undefined) payload.dias_mora = updates.diasMora;
     if (updates.etapa !== undefined) payload.etapa = updates.etapa;
     if (updates.cliente !== undefined) payload.cliente = updates.cliente;
+    if (updates.telefono !== undefined) payload.telefono = updates.telefono;
+    if (updates.collectorId !== undefined) {
+        payload.user_id = updates.collectorId?.trim() ? updates.collectorId.trim() : null;
+    }
 
     const { error } = await supabase.from("cuenta_cartera").update(payload).eq("id", id);
     if (error) console.error("Error updating cuenta:", error);
@@ -583,21 +588,23 @@ export async function fetchTodosLosAcuerdos(): Promise<Acuerdo[]> {
 
 export interface NuevaCuentaInput {
     cliente: string;
+    telefono?: string | null;
     saldoVencido: number;
     diasMora: number;
     etapa: EtapaCobranza;
     ultPago: string;
 }
 
-/** Crea una cuenta de cartera nueva y la asigna a un collector específico. */
+/** Crea una cuenta de cartera nueva (opcionalmente asignada a un collector o sin asignar). */
 export async function crearCuentaParaCollector(
-    collectorId: string,
+    collectorId: string | null | undefined,
     datos: NuevaCuentaInput
 ): Promise<{ error: Error | null }> {
     const { error } = await supabase.from("cuenta_cartera").insert([
         {
-            user_id: collectorId,
+            user_id: collectorId?.trim() ? collectorId.trim() : null,
             cliente: datos.cliente,
+            telefono: datos.telefono?.trim() ? datos.telefono.trim() : null,
             saldo_vencido: datos.saldoVencido,
             dias_mora: datos.diasMora,
             etapa: datos.etapa,
@@ -608,14 +615,15 @@ export async function crearCuentaParaCollector(
     return { error };
 }
 
-/** Reasigna una cuenta de cartera existente a otro collector. */
+/** Reasigna una cuenta de cartera existente a otro collector o la desasigna (null). */
 export async function reasignarCuenta(
     cuentaId: string,
-    nuevoCollectorId: string
+    nuevoCollectorId: string | null | undefined
 ): Promise<{ error: Error | null }> {
+    const targetUserId = nuevoCollectorId?.trim() ? nuevoCollectorId.trim() : null;
     const { error } = await supabase
         .from("cuenta_cartera")
-        .update({ user_id: nuevoCollectorId })
+        .update({ user_id: targetUserId })
         .eq("id", cuentaId);
     if (error) console.error("Error reasignando cuenta:", error);
     return { error };
@@ -652,3 +660,49 @@ export async function fetchRendimientoCollectors(): Promise<RendimientoCollector
     }
     return (data ?? []).map(mapRendimiento);
 }
+
+export interface MetricasAdmin {
+    totalCollectors: number;
+    totalCuentas: number;
+    montoCartera: number;
+    montoRecuperado: number;
+    cuentasRiesgo: number;
+}
+
+
+export async function fetchMetricasAdmin(): Promise<MetricasAdmin> {
+    const [collectorsRes, cuentasRes, pagosRes] = await Promise.all([
+        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "collector"),
+        supabase.from("cuenta_cartera").select("saldo_vencido, etapa"),
+        supabase.from("historial_pagos").select("monto"),
+    ]);
+
+    if (collectorsRes.error) console.error("Error fetching collectors count:", collectorsRes.error);
+    if (cuentasRes.error) console.error("Error fetching cuentas para metricas:", cuentasRes.error);
+    if (pagosRes.error) console.error("Error fetching pagos para metricas:", pagosRes.error);
+
+    const totalCollectors = collectorsRes.count ?? 0;
+
+    const cuentas = cuentasRes.data ?? [];
+    const totalCuentas = cuentas.length;
+    const montoCartera = cuentas.reduce((acc, c) => acc + (Number(c.saldo_vencido) || 0), 0);
+
+    // Cuentas en riesgo: cuentas en estado prelegal (case-insensitive y tolerante a guiones/espacios)
+    const cuentasRiesgo = cuentas.filter((c) => {
+        if (!c.etapa) return false;
+        const normalizado = c.etapa.toLowerCase().replace(/[-_ ]/g, "");
+        return normalizado === "prelegal";
+    }).length;
+
+    const pagos = pagosRes.data ?? [];
+    const montoRecuperado = pagos.reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
+
+    return {
+        totalCollectors,
+        totalCuentas,
+        montoCartera,
+        montoRecuperado,
+        cuentasRiesgo,
+    };
+}
+

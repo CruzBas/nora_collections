@@ -189,6 +189,15 @@ export default function ModalHistorialPagos({
                 <h2 className="text-xl font-bold text-zinc-900 mt-1">
                   {clienteNombre}
                 </h2>
+                {cuenta?.telefono && (
+                  <a
+                    href={`tel:${cuenta.telefono}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline mt-1"
+                    title="Llamar al cliente"
+                  >
+                    📞 {cuenta.telefono}
+                  </a>
+                )}
               </div>
               <button
                 onClick={onClose}

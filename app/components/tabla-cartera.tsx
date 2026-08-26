@@ -63,13 +63,22 @@ export default function TablaCartera({
                     </button>
                   </td>
 
-                  {/* Columna de cliente con último pago registrado */}
+                  {/* Columna de cliente con último pago registrado y teléfono */}
                   <td className="py-4 px-6">
-                    <div className="flex flex-col">
+                    <div className="flex flex-col gap-0.5">
                       <span className="text-sm font-semibold text-zinc-800">{cuenta.cliente}</span>
-                      <span className="text-[11px] text-zinc-400 font-medium">
-                        Últ. pago: {cuenta.ultPago}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400 font-medium">
+                        {cuenta.telefono && (
+                          <a
+                            href={`tel:${cuenta.telefono}`}
+                            className="text-blue-600 hover:text-blue-800 hover:underline font-semibold"
+                            title="Llamar al cliente"
+                          >
+                            📞 {cuenta.telefono}
+                          </a>
+                        )}
+                        <span>Últ. pago: {cuenta.ultPago}</span>
+                      </div>
                     </div>
                   </td>
 
