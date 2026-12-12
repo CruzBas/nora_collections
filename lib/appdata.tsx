@@ -49,6 +49,8 @@ export function mapCuentaCartera(row: any): CuentaCartera {
         estado: row.estado,
         estadoNombre: row.estados_cuenta?.nombre ?? row.estado,
         collectorId: row.user_id,
+        clienteId: row.cliente_id,
+        clienteNombre: row.clientes?.nombre ?? "",
         cedula: row.cedula ?? null,
         correo: row.correo ?? null,
         moneda: row.moneda ?? "CRC",
@@ -92,6 +94,7 @@ function mapPerfil(row: any): Perfil {
         nombre: row.nombre,
         rol: row.role,
         activo: row.activo ?? true,
+        clienteId: row.cliente_id ?? null,
     };
 }
 
@@ -127,7 +130,7 @@ function mapHistorialPago(row: any): HistorialPago {
 // ---------------------------------------------------------------------------
 
 // Columnas de cuenta_cartera más el nombre de su estado (join por FK).
-export const CUENTA_SELECT = "*, estados_cuenta(nombre)";
+export const CUENTA_SELECT = "*, estados_cuenta(nombre), clientes(nombre)";
 
 /**
  * Cuentas de cartera que el usuario actual puede ver (lo decide el RLS:
@@ -648,6 +651,8 @@ export interface NuevoUsuarioInput {
     email: string;
     password: string;
     rol: Rol;
+    /** Obligatorio cuando rol es "cliente". */
+    clienteId?: string;
 }
 
 /**
@@ -759,16 +764,6 @@ export async function fetchAuditoria(limite = 200): Promise<RegistroAuditoria[]>
     }));
 }
 
-/** Todas las cuentas de cartera de todos los collectors (requiere rol admin). */
-export async function fetchTodasCuentas(): Promise<CuentaCartera[]> {
-    const { data, error } = await supabase.from("cuenta_cartera").select(CUENTA_SELECT);
-    if (error) {
-        console.error("Error fetching todas las cuentas:", error);
-        return [];
-    }
-    return (data ?? []).map(mapCuentaCartera);
-}
-
 /** Todos los acuerdos de todos los collectors (requiere rol admin). */
 export async function fetchTodosLosAcuerdos(): Promise<Acuerdo[]> {
     const { data, error } = await supabase.from("acuerdos").select("*");
@@ -779,46 +774,44 @@ export async function fetchTodosLosAcuerdos(): Promise<Acuerdo[]> {
     return (data ?? []).map(mapAcuerdo);
 }
 
-export interface NuevaCuentaInput {
+/** Datos de alta o edición de una cuenta (cliente = nombre del deudor). */
+export interface DatosCuenta {
     cliente: string;
-    telefono?: string | null;
+    clienteId: string;
+    cedula: string | null;
+    telefono: string | null;
+    correo: string | null;
+    moneda: string;
     saldoVencido: number;
-    diasMora: number;
+    collectorId: string | null;
     estado: string;
-    ultPago: string;
 }
 
-/** Crea una cuenta de cartera nueva (opcionalmente asignada a un collector o sin asignar). */
-export async function crearCuentaParaCollector(
-    collectorId: string | null | undefined,
-    datos: NuevaCuentaInput
-): Promise<{ error: Error | null }> {
-    const { error } = await supabase.from("cuenta_cartera").insert([
-        {
-            user_id: collectorId?.trim() ? collectorId.trim() : null,
-            cliente: datos.cliente,
-            telefono: datos.telefono?.trim() ? datos.telefono.trim() : null,
-            saldo_vencido: datos.saldoVencido,
-            dias_mora: datos.diasMora,
-            estado: datos.estado,
-            ult_pago: datos.ultPago,
-        },
-    ]);
+function filaCuenta(d: DatosCuenta) {
+    return {
+        cliente: d.cliente,
+        cliente_id: d.clienteId,
+        cedula: d.cedula,
+        telefono: d.telefono,
+        correo: d.correo,
+        moneda: d.moneda,
+        saldo_vencido: d.saldoVencido,
+        user_id: d.collectorId,
+        estado: d.estado,
+    };
+}
+
+/** Crea una cuenta (solo admin, por RLS). */
+export async function crearCuenta(datos: DatosCuenta): Promise<{ error: Error | null }> {
+    const { error } = await supabase.from("cuenta_cartera").insert(filaCuenta(datos));
     if (error) console.error("Error creando cuenta:", error);
     return { error };
 }
 
-/** Reasigna una cuenta de cartera existente a otro collector o la desasigna (null). */
-export async function reasignarCuenta(
-    cuentaId: string,
-    nuevoCollectorId: string | null | undefined
-): Promise<{ error: Error | null }> {
-    const targetUserId = nuevoCollectorId?.trim() ? nuevoCollectorId.trim() : null;
-    const { error } = await supabase
-        .from("cuenta_cartera")
-        .update({ user_id: targetUserId })
-        .eq("id", cuentaId);
-    if (error) console.error("Error reasignando cuenta:", error);
+/** Edita los datos de una cuenta (asignar collector solo lo permite el servidor a un admin). */
+export async function editarCuenta(id: string, datos: DatosCuenta): Promise<{ error: Error | null }> {
+    const { error } = await supabase.from("cuenta_cartera").update(filaCuenta(datos)).eq("id", id);
+    if (error) console.error("Error editando cuenta:", error);
     return { error };
 }
 

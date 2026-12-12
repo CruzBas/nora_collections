@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CuentaCartera, EstadoCuenta, Perfil } from "@/app/components/types";
+import { Cliente, CuentaCartera, EstadoCuenta, Perfil } from "@/app/components/types";
+import { fetchClientes } from "@/lib/clientes";
 import { fetchCollectors, fetchCuentasCartera, fetchEstados } from "@/lib/appdata";
 import { actualizarEstadoEnGrupo, asignarEnGrupo } from "@/lib/gestion";
 import { formatFecha, formatMonto } from "@/lib/formato";
@@ -36,6 +37,8 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
   const [cuentas, setCuentas] = useState<CuentaCartera[]>([]);
   const [estados, setEstados] = useState<EstadoCuenta[]>([]);
   const [collectors, setCollectors] = useState<Perfil[]>([]);
+  const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [filtroCliente, setFiltroCliente] = useState("");
   const [cargando, setCargando] = useState(true);
   const [texto, setTexto] = useState("");
   const [filtroEstado, setFiltroEstado] = useState(ACTIVAS);
@@ -48,10 +51,11 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
 
   const cargar = useCallback(
     () =>
-      Promise.all([fetchCuentasCartera(), fetchEstados(true), fetchCollectors()]).then(([c, e, col]) => {
+      Promise.all([fetchCuentasCartera(), fetchEstados(true), fetchCollectors(), fetchClientes()]).then(([c, e, col, cli]) => {
         setCuentas(c);
         setEstados(e);
         setCollectors(col);
+        setClientes(cli);
         setCargando(false);
       }),
     []
@@ -67,11 +71,12 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
     const q = texto.trim().toLowerCase();
     return cuentas.filter((c) => {
       if (filtroEstado === ACTIVAS ? c.estado === "pagada" : filtroEstado && c.estado !== filtroEstado) return false;
+      if (filtroCliente && c.clienteId !== filtroCliente) return false;
       if (filtroCollector === SIN_ASIGNAR ? c.collectorId : filtroCollector && c.collectorId !== filtroCollector) return false;
       if (q && ![c.cliente, c.cedula, c.telefono, c.correo].some((v) => v?.toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [cuentas, texto, filtroEstado, filtroCollector]);
+  }, [cuentas, texto, filtroEstado, filtroCollector, filtroCliente]);
 
   const todasMarcadas = visibles.length > 0 && visibles.every((c) => seleccion.has(c.id));
   const alternarTodas = () =>
@@ -115,9 +120,9 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
 
   const exportarCSV = () => {
     const celda = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const encabezados = ["Deudor", "Cédula", "Teléfono", "Correo", "Moneda", "Saldo", "Estado", "Próximo seguimiento", "Collector"];
+    const encabezados = ["Deudor", "Cliente", "Cédula", "Teléfono", "Correo", "Moneda", "Saldo", "Estado", "Próximo seguimiento", "Collector"];
     const filas = visibles.map((c) =>
-      [c.cliente, c.cedula, c.telefono, c.correo, c.moneda, c.saldoVencido, c.estadoNombre, c.proximoSeguimiento,
+      [c.cliente, c.clienteNombre, c.cedula, c.telefono, c.correo, c.moneda, c.saldoVencido, c.estadoNombre, c.proximoSeguimiento,
         c.collectorId ? nombreCollector.get(c.collectorId) : "Sin asignar"].map(celda).join(",")
     );
     const blob = new Blob(["\uFEFF" + [encabezados.join(","), ...filas].join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -150,6 +155,12 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
           <option value="">Todos los estados</option>
           {estados.map((e) => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
         </select>
+        {clientes.length > 1 && (
+          <select value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)} aria-label="Filtrar por cliente" className={control}>
+            <option value="">Todos los clientes</option>
+            {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        )}
         <select value={filtroCollector} onChange={(e) => setFiltroCollector(e.target.value)} aria-label="Filtrar por collector" className={control}>
           <option value="">Todos los collectors</option>
           <option value={SIN_ASIGNAR}>Sin asignar</option>
@@ -249,7 +260,7 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
                     </td>
                     <td className="py-3 px-4">
                       <Link href={rutaCuenta(pathname, c.id)} className="text-sm font-semibold text-nora-blue hover:underline">{c.cliente}</Link>
-                      <p className="text-xs text-zinc-500">{c.telefono || "Sin teléfono"}</p>
+                      <p className="text-xs text-zinc-500">{[clientes.length > 1 ? c.clienteNombre : null, c.telefono || "Sin teléfono"].filter(Boolean).join(" · ")}</p>
                     </td>
                     <td className="py-3 px-4 text-sm font-semibold text-zinc-900 whitespace-nowrap">{formatMonto(c.saldoVencido, c.moneda)}</td>
                     <td className="py-3 px-4">

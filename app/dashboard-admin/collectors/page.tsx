@@ -28,7 +28,8 @@ export default function CollectorsAdmin() {
     ]);
     setVistaTodas(todas);
     setRendimiento(rendimientoData);
-    setPerfiles(perfilesData);
+    // Los usuarios del portal se gestionan en Clientes.
+    setPerfiles(perfilesData.filter((p) => p.rol !== "cliente"));
     setMiId(userId);
     setCargando(false);
   };

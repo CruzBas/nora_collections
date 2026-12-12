@@ -22,10 +22,14 @@ const enlacesPorRol: Record<Rol, EnlaceItem[]> = {
         { nombre: "Resumen", href: "/dashboard-admin", icono: "dashboard" },
         { nombre: "Cartera", href: "/dashboard-admin/cartera", icono: "wallet" },
         { nombre: "Completar datos", href: "/dashboard-admin/completar-datos", icono: "edit_note" },
+        { nombre: "Clientes", href: "/dashboard-admin/clientes", icono: "apartment" },
         { nombre: "Collectors", href: "/dashboard-admin/collectors", icono: "groups" },
         { nombre: "Estados", href: "/dashboard-admin/estados", icono: "label" },
         { nombre: "Auditoría", href: "/dashboard-admin/auditoria", icono: "history" },
         { nombre: "Configuración", href: "/dashboard-admin/configuracion", icono: "settings" },
+    ],
+    cliente: [
+        { nombre: "Resumen", href: "/portal", icono: "dashboard" },
     ],
 };
 export default function NavLinks({ rol = "collector", onNavegar }: { rol?: Rol; onNavegar?: () => void }) {
@@ -44,7 +48,7 @@ export default function NavLinks({ rol = "collector", onNavegar }: { rol?: Rol; 
             <div className="flex flex-col gap-1 mb-8">
                 <h1 className="text-xl font-semibold text-white tracking-tight">NÖRA Collections</h1>
                 <p className="text-xs text-nora-sky font-medium tracking-wide">
-                    {rol === "admin" ? "Panel de administrador" : "Panel de collector"}
+                    {rol === "admin" ? "Panel de administrador" : rol === "cliente" ? "Portal del cliente" : "Panel de collector"}
                 </p>
             </div>
             {/* Navegación Media: Lista de enlaces principales */}

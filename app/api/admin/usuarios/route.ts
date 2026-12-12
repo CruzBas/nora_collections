@@ -37,39 +37,51 @@ export async function POST(request: Request) {
   // 3. Confirma que quien llama es admin ANTES de crear nada
   const { data: perfilLlamante, error: perfilError } = await admin
     .from("profiles")
-    .select("role")
+    .select("role, activo")
     .eq("id", llamante.id)
     .single();
 
-  if (perfilError || perfilLlamante?.role !== "admin") {
+  if (perfilError || perfilLlamante?.role !== "admin" || !perfilLlamante.activo) {
     return Response.json({ error: "Solo un administrador puede registrar usuarios." }, { status: 403 });
   }
 
   // 4. Valida el payload
-  let body: { email?: string; password?: string; rol?: string };
+  let body: { email?: string; password?: string; rol?: string; clienteId?: string };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Cuerpo de la petición inválido." }, { status: 400 });
   }
 
-  const { email, password, rol } = body;
+  const { email, password, rol, clienteId } = body;
   if (!email || !password || password.length < 6) {
     return Response.json(
       { error: "Correo y contraseña (mínimo 6 caracteres) son obligatorios." },
       { status: 400 }
     );
   }
-  if (rol !== "admin" && rol !== "collector") {
+  if (rol !== "admin" && rol !== "collector" && rol !== "cliente") {
     return Response.json({ error: "Rol inválido." }, { status: 400 });
+  }
+  if (rol === "cliente") {
+    if (!clienteId) {
+      return Response.json({ error: "Elige el cliente al que pertenece el usuario." }, { status: 400 });
+    }
+    const { data: cliente } = await admin.from("clientes").select("id, activo").eq("id", clienteId).maybeSingle();
+    if (!cliente?.activo) {
+      return Response.json({ error: "El cliente no existe o está inactivo." }, { status: 400 });
+    }
   }
 
   // 5. Crea el usuario ya confirmado (el admin lo está dando de alta a mano,
   //    no necesita confirmar correo)
+  //    El rol va en app_metadata (solo la service role lo escribe): el trigger
+  //    de la base crea el perfil directamente con ese rol y cliente.
   const { data: creado, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
+    app_metadata: rol === "cliente" ? { rol, cliente_id: clienteId } : { rol },
   });
 
   if (createError || !creado.user) {
@@ -79,13 +91,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // 6. El trigger de la base de datos ya creó el perfil con rol "collector";
-  //    si se pidió admin, lo actualizamos aquí (con service role, sin RLS).
-  if (rol === "admin") {
-    await admin.from("profiles").update({ role: "admin" }).eq("id", creado.user.id);
-  }
-
-  // 7. La contraseña que puso el admin es solo temporal: se le manda al
+  // 6. La contraseña que puso el admin es solo temporal: se le manda al
   //    usuario un correo de "restablecer contraseña" para que ponga la suya.
   //    Al hacer clic queda con una sesión de recuperación en /actualizar-password,
   //    donde define su contraseña real y de ahí entra a la app con sus credenciales.

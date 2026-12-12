@@ -27,6 +27,9 @@ export interface CuentaCartera {
   estadoNombre: string;  // nombre para mostrar
 
   collectorId?: string | null;
+  // El cliente es la empresa dueña de la cartera (no el deudor: ver `cliente`).
+  clienteId?: string;
+  clienteNombre?: string;
   cedula?: string | null;
   correo?: string | null;
   moneda?: string;
@@ -93,7 +96,7 @@ export interface HistorialPago {
 
 // --- Roles y administración ---
 
-export type Rol = "admin" | "collector";
+export type Rol = "admin" | "collector" | "cliente";
 
 export interface Perfil {
   id: string;
@@ -101,6 +104,26 @@ export interface Perfil {
   nombre: string | null;
   rol: Rol;
   activo: boolean;
+  clienteId: string | null;
+}
+
+// Empresa que asigna su cartera a NÖRA.
+export interface Cliente {
+  id: string;
+  nombre: string;
+  identificacion: string | null;
+  contactoNombre: string | null;
+  contactoCorreo: string | null;
+  contactoTelefono: string | null;
+  activo: boolean;
+}
+
+// Lo único que el servidor le entrega al portal: totales por moneda y estado.
+export interface PortalResumen {
+  cliente: string;
+  actualizado: string;
+  monedas: { moneda: string; total: number; cuentas: number; negociacionMonto: number; negociacionCuentas: number }[];
+  porEstado: { estado: string; nombre: string; moneda: string; monto: number; cuentas: number }[];
 }
 
 // Fila del reporte de rendimiento por collector (ver get_rendimiento_collectors)

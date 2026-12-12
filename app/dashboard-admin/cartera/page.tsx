@@ -46,6 +46,7 @@ export default function CarteraAdmin() {
 
         {(mostrarFormulario || editando) && (
           <NuevaCuentaForm
+            key={editando?.id ?? "nueva"}
             collectors={collectors}
             cuentaParaEditar={editando}
             onCreada={() => setVersion((v) => v + 1)}

@@ -124,6 +124,7 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
             <h1 className="text-2xl font-semibold text-zinc-900 mt-1">{cuenta.cliente}</h1>
             <p className="text-sm text-zinc-600">
               <span className="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-nora-blue text-xs font-semibold mr-2">{cuenta.estadoNombre}</span>
+              {cuenta.clienteNombre && <>Cliente: {cuenta.clienteNombre} · </>}
               Collector: {collector ? collector.nombre || collector.email : "Sin asignar"}
             </p>
           </div>
@@ -179,7 +180,7 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
           <div className="flex flex-col gap-5">
             <Contacto
               cuenta={cuenta}
-              clienteNombre=""
+              clienteNombre={cuenta.clienteNombre ?? ""}
               collectorNombre={datos.yo?.nombre || datos.yo?.email || "NÖRA Collections"}
               plantillas={datos.plantillas}
             />
