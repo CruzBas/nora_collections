@@ -17,6 +17,7 @@ const enlacesPorRol: Record<Rol, EnlaceItem[]> = {
         { nombre: "Cartera", href: "/dashboard-recolectores/cartera", icono: "wallet" },
         { nombre: "Completar datos", href: "/dashboard-recolectores/completar-datos", icono: "edit_note" },
         { nombre: "Pagos", href: "/dashboard-recolectores/pagos", icono: "payments" },
+        { nombre: "Sin asignar", href: "/dashboard-recolectores/sin-asignar", icono: "inbox" },
         { nombre: "Acuerdos", href: "/dashboard-recolectores/acuerdos", icono: "business_center" },
     ],
     admin: [
@@ -24,6 +25,7 @@ const enlacesPorRol: Record<Rol, EnlaceItem[]> = {
         { nombre: "Cartera", href: "/dashboard-admin/cartera", icono: "wallet" },
         { nombre: "Completar datos", href: "/dashboard-admin/completar-datos", icono: "edit_note" },
         { nombre: "Pagos", href: "/dashboard-admin/pagos", icono: "payments" },
+        { nombre: "Sin asignar", href: "/dashboard-admin/sin-asignar", icono: "inbox" },
         { nombre: "Clientes", href: "/dashboard-admin/clientes", icono: "apartment" },
         { nombre: "Collectors", href: "/dashboard-admin/collectors", icono: "groups" },
         { nombre: "Estados", href: "/dashboard-admin/estados", icono: "label" },

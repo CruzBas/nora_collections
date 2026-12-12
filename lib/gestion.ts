@@ -380,3 +380,34 @@ export async function subirDocumento(cuentaId: string, file: File): Promise<Resu
     error: null,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Bandeja «Sin asignar»: correos y llamadas que no coincidieron con una sola cuenta
+// ---------------------------------------------------------------------------
+
+export async function fetchSinAsignar(): Promise<Actividad[]> {
+  const { data, error } = await supabase
+    .from("actividades")
+    .select("*")
+    .is("cuenta_id", null)
+    .order("fecha", { ascending: false })
+    .limit(200);
+  if (error) {
+    console.error("Error fetching bandeja sin asignar:", error);
+    return [];
+  }
+  return (data ?? []).map(mapActividad);
+}
+
+/** Asigna un evento de la bandeja a una cuenta (solo si sigue sin asignar). */
+export async function asignarActividad(actividadId: string, cuentaId: string): Promise<{ error: Error | null }> {
+  const { data, error } = await supabase
+    .from("actividades")
+    .update({ cuenta_id: cuentaId })
+    .eq("id", actividadId)
+    .is("cuenta_id", null)
+    .select("id");
+  if (error) return { error };
+  if (!data?.length) return { error: new Error("Otra persona ya asignó este evento.") };
+  return { error: null };
+}

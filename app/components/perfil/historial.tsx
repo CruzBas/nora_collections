@@ -29,12 +29,14 @@ export default function Historial({ actividades, cambiosEstado, pagos, moneda, n
         : a.tipo === "correo" ? `Correo${origen}`
         : `Llamada${origen}`;
       const seguimiento = a.tipo === "gestion" ? (a.seguimientoNuevo ? `Seguimiento: ${formatFecha(a.seguimientoNuevo)}` : "Sin seguimiento") : null;
+      const segundos = typeof a.datos?.duracion_segundos === "number" ? a.datos.duracion_segundos : null;
+      const duracion = segundos !== null ? `Duración: ${Math.floor(segundos / 60)} min ${segundos % 60} s` : null;
       return {
         id: `a-${a.id}`,
         fecha: a.fecha,
         icono: a.tipo === "comentario" ? "chat_bubble" : a.tipo === "correo" ? "mail" : a.tipo === "llamada" ? "call" : "task_alt",
         titulo,
-        detalle: [a.texto, seguimiento].filter(Boolean).join(" · "),
+        detalle: [a.texto, seguimiento, duracion].filter(Boolean).join(" · "),
         autor: nombreUsuario(a.autor),
       };
     }),
