@@ -23,7 +23,7 @@ export default function Tareas({ tareas, onAddTarea, onCompletarTarea }: TareasP
 
     return (
         <section className="flex flex-col gap-6 ">
-            <div className="bg-white border-t-[3px] border-t-emerald-500 border-x border-b border-nora-line rounded-xl p-6 shadow-sm flex flex-col gap-6 w-full lg:w-[900px] ">
+            <div className="bg-white border-t-[3px] border-t-emerald-500 border-x border-b border-nora-line rounded-xl p-6 shadow-sm flex flex-col gap-6 w-full ">
                 <h2 className="text-base font-semibold text-zinc-900 flex justify-between items-center">
                     Tareas pendientes
                     <button

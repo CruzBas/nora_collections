@@ -7,16 +7,11 @@ import BarraSuperior from "@/app/components/barra-superior";
 import { Perfil } from "@/app/components/types";
 import { abrirArchivo, fetchTodosLosPerfiles } from "@/lib/appdata";
 import { ComisionPago, PagoListado, anularPago, fetchComisiones, fetchPagos, nombreMetodo } from "@/lib/pagos";
-import { formatFecha, formatMonto, hoyCR } from "@/lib/formato";
+import { formatFecha, formatMonto, formatPorMoneda, hoyCR } from "@/lib/formato";
+import { descargarCSV } from "@/lib/csv";
 import { rutaCuenta } from "@/lib/rutas";
 
 type Aviso = { tipo: "ok" | "error"; texto: string };
-
-function sumarPorMoneda(filas: { moneda: string; monto: number }[]): string {
-  const t = new Map<string, number>();
-  filas.forEach((f) => t.set(f.moneda, (t.get(f.moneda) ?? 0) + f.monto));
-  return t.size ? Array.from(t, ([m, v]) => formatMonto(v, m)).join(" + ") : formatMonto(0);
-}
 
 const primerDiaDelMes = () => `${hoyCR().slice(0, 7)}-01`;
 
@@ -55,7 +50,7 @@ export default function PagosVista({ esAdmin }: { esAdmin: boolean }) {
 
   const visibles = useMemo(() => pagos.filter((p) => !collector || p.userId === collector), [pagos, collector]);
   const validos = visibles.filter((p) => !p.anulado);
-  const comisionTotal = sumarPorMoneda(
+  const comisionTotal = formatPorMoneda(
     validos.map((p) => ({ moneda: p.moneda, monto: comisiones.get(p.id)?.monto ?? 0 }))
   );
   const porDefinir = validos.filter((p) => comisiones.get(p.id)?.porDefinir).length;
@@ -68,22 +63,16 @@ export default function PagosVista({ esAdmin }: { esAdmin: boolean }) {
     cargar();
   };
 
-  const exportarCSV = () => {
-    const celda = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const encabezados = ["Fecha", "Deudor", "Cliente", "Moneda", "Monto", "Método", "Referencia", "Registró", "Anulado",
-      ...(esAdmin ? ["Comisión", "Comisión por definir"] : [])];
-    const filas = visibles.map((p) => [
-      p.fecha, p.deudor, p.clienteNombre, p.moneda, p.monto, nombreMetodo(p.metodo), p.referencia, nombre(p.userId), p.anulado ? "Sí" : "No",
-      ...(esAdmin ? [comisiones.get(p.id)?.monto ?? 0, comisiones.get(p.id)?.porDefinir ? "Sí" : "No"] : []),
-    ].map(celda).join(","));
-    const blob = new Blob(["\uFEFF" + [encabezados.join(","), ...filas].join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `pagos_${desde}_${hasta}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const exportarCSV = () =>
+    descargarCSV(
+      `pagos_${desde}_${hasta}.csv`,
+      ["Fecha", "Deudor", "Cliente", "Moneda", "Monto", "Interés", "Método", "Referencia", "Registró", "Anulado",
+        ...(esAdmin ? ["Comisión", "Comisión por definir"] : [])],
+      visibles.map((p) => [
+        p.fecha, p.deudor, p.clienteNombre, p.moneda, p.monto, p.montoInteres, nombreMetodo(p.metodo), p.referencia, nombre(p.userId), p.anulado ? "Sí" : "No",
+        ...(esAdmin ? [comisiones.get(p.id)?.monto ?? 0, comisiones.get(p.id)?.porDefinir ? "Sí" : "No"] : []),
+      ])
+    );
 
   const control = "h-10 rounded-lg border border-nora-line bg-white px-3 text-sm";
 
@@ -112,7 +101,7 @@ export default function PagosVista({ esAdmin }: { esAdmin: boolean }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <section className="bg-nora-surface text-white rounded-xl p-5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-nora-sky">Recuperado</h2>
-            <p className="text-2xl font-semibold mt-1">{sumarPorMoneda(validos)}</p>
+            <p className="text-2xl font-semibold mt-1">{formatPorMoneda(validos)}</p>
             <p className="text-xs text-zinc-300 mt-1">{validos.length} pago(s) válidos</p>
           </section>
           {esAdmin && (

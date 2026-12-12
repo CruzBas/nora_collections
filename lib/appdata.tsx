@@ -1,7 +1,7 @@
 // Capa de acceso a datos de Nora Collections
 //
 // Aquí viven todas las consultas y mutaciones contra las tablas de Supabase
-// (cuenta_cartera, tareas, acuerdos, historial_pagos), junto con los mappers
+// (cuenta_cartera, tareas, historial_pagos, perfiles...), junto con los mappers
 // que traducen las filas de la base de datos (snake_case) a los tipos que
 // consume la app (camelCase, definidos en app/components/types.ts).
 
@@ -12,9 +12,7 @@
 // lógica de mapeo en cada componente.
 
 import { supabase } from "@/lib/supabase";
-import { ESTADO_RIESGO } from "@/app/components/types";
 import type {
-    Acuerdo,
     CuentaCartera,
     EstadoCuenta,
     HistorialPago,
@@ -70,22 +68,6 @@ function mapTarea(row: any): Tarea {
     };
 }
 
-function mapAcuerdo(row: any): Acuerdo {
-    return {
-        id: row.id,
-        persona: row.persona,
-        fechaVencimiento: row.fecha_vencimiento,
-        montoAcuerdo: row.monto_acuerdo,
-        fechaPago: row.fecha_pago,
-        montodeuda: Number(row.monto_deuda),
-        cuota: Number(row.cuota),
-        fechaAcuerdo: row.fecha_acuerdo,
-        numeroPagos: row.numero_pagos,
-        frecuencia: row.frecuencia,
-        tipoAcuerdo: row.tipo_acuerdo,
-        collectorId: row.user_id,
-    };
-}
 
 function mapPerfil(row: any): Perfil {
     return {
@@ -103,6 +85,7 @@ function mapRendimiento(row: any): RendimientoCollector {
         collectorId: row.collector_id,
         nombre: row.nombre,
         email: row.email,
+        moneda: row.moneda,
         totalCuentas: Number(row.total_cuentas),
         montoCartera: Number(row.monto_cartera),
         cuentasRiesgo: Number(row.cuentas_riesgo),
@@ -120,6 +103,7 @@ function mapHistorialPago(row: any): HistorialPago {
         userId: row.user_id,
         fechaPago: row.fecha_pago,
         monto: Number(row.monto),
+        montoInteres: Number(row.monto_interes ?? 0),
         moneda: row.moneda ?? "CRC",
         metodo: row.metodo ?? null,
         referencia: row.referencia ?? null,
@@ -284,75 +268,6 @@ export async function completarTarea(id: string): Promise<{ error: Error | null 
 }
 
 // ---------------------------------------------------------------------------
-// acuerdos
-// ---------------------------------------------------------------------------
-
-/** Acuerdos de pago de un usuario. */
-export async function fetchAcuerdos(userId: string): Promise<Acuerdo[]> {
-    const { data, error } = await supabase
-        .from("acuerdos")
-        .select("*")
-        .eq("user_id", userId);
-
-    if (error) {
-        console.error("Error fetching acuerdos:", error);
-        return [];
-    }
-    return (data ?? []).map(mapAcuerdo);
-}
-
-export interface AcuerdoPayload {
-    userId: string;
-    persona: string;
-    montoAcuerdo: string | number;
-    fechaPago: string;
-    montoDeuda: number;
-    cuota: number;
-    fechaAcuerdo: string;
-    numeroPagos: number;
-    frecuencia: string;
-    tipoAcuerdo: string;
-    fechaVencimiento: string;
-    /** Cuenta del acuerdo: al crearlo, la base la pasa a «Acuerdo de pago». */
-    cuentaId?: string | null;
-}
-
-/** Crea un acuerdo nuevo, o actualiza uno existente si se pasa `id`. */
-export async function guardarAcuerdo(
-    payload: AcuerdoPayload,
-    id?: string
-): Promise<{ error: Error | null }> {
-    const row = {
-        user_id: payload.userId,
-        persona: payload.persona,
-        monto_acuerdo: String(payload.montoAcuerdo),
-        fecha_pago: payload.fechaPago,
-        monto_deuda: payload.montoDeuda,
-        cuota: payload.cuota,
-        fecha_acuerdo: payload.fechaAcuerdo,
-        numero_pagos: payload.numeroPagos,
-        frecuencia: payload.frecuencia,
-        tipo_acuerdo: payload.tipoAcuerdo,
-        fecha_vencimiento: payload.fechaVencimiento,
-        ...(payload.cuentaId ? { cuenta_id: payload.cuentaId } : {}),
-    };
-
-    const { error } = id
-        ? await supabase.from("acuerdos").update(row).eq("id", id)
-        : await supabase.from("acuerdos").insert([row]);
-
-    if (error) console.error("Error guardando acuerdo:", error);
-    return { error };
-}
-
-/** Elimina un acuerdo de pago. */
-export async function eliminarAcuerdo(id: string): Promise<{ error: Error | null }> {
-    const { error } = await supabase.from("acuerdos").delete().eq("id", id);
-    if (error) console.error("Error deleting acuerdo:", error);
-    return { error };
-}
-
-// ---------------------------------------------------------------------------
 // historial_pagos
 // ---------------------------------------------------------------------------
 
@@ -371,7 +286,7 @@ export async function fetchHistorialPorCuenta(cuentaId: string): Promise<Histori
     return (data ?? []).map(mapHistorialPago);
 }
 
-/** Historial de pagos completo de un usuario (todas sus cuentas/acuerdos). */
+/** Historial de pagos completo de un usuario (todas sus cuentas). */
 export async function fetchHistorialPorUsuario(userId: string): Promise<HistorialPago[]> {
     const { data, error } = await supabase
         .from("historial_pagos")
@@ -584,15 +499,6 @@ export async function fetchAuditoria(limite = 200): Promise<RegistroAuditoria[]>
     }));
 }
 
-/** Todos los acuerdos de todos los collectors (requiere rol admin). */
-export async function fetchTodosLosAcuerdos(): Promise<Acuerdo[]> {
-    const { data, error } = await supabase.from("acuerdos").select("*");
-    if (error) {
-        console.error("Error fetching todos los acuerdos:", error);
-        return [];
-    }
-    return (data ?? []).map(mapAcuerdo);
-}
 
 /** Datos de alta o edición de una cuenta (cliente = nombre del deudor). */
 export interface DatosCuenta {
@@ -641,18 +547,6 @@ export async function editarCuenta(id: string, datos: DatosCuenta): Promise<{ er
     return { error };
 }
 
-/** Reasigna un acuerdo de pago existente a otro collector. */
-export async function reasignarAcuerdo(
-    acuerdoId: string,
-    nuevoCollectorId: string
-): Promise<{ error: Error | null }> {
-    const { error } = await supabase
-        .from("acuerdos")
-        .update({ user_id: nuevoCollectorId })
-        .eq("id", acuerdoId);
-    if (error) console.error("Error reasignando acuerdo:", error);
-    return { error };
-}
 
 // ---------------------------------------------------------------------------
 // Reportes de rendimiento (requiere rol admin)
@@ -673,43 +567,4 @@ export async function fetchRendimientoCollectors(): Promise<RendimientoCollector
     return (data ?? []).map(mapRendimiento);
 }
 
-export interface MetricasAdmin {
-    totalCollectors: number;
-    totalCuentas: number;
-    montoCartera: number;
-    montoRecuperado: number;
-    cuentasRiesgo: number;
-}
-
-
-export async function fetchMetricasAdmin(): Promise<MetricasAdmin> {
-    const [collectorsRes, cuentasRes, pagosRes] = await Promise.all([
-        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "collector"),
-        supabase.from("cuenta_cartera").select("saldo_vencido, estado"),
-        supabase.from("historial_pagos").select("monto"),
-    ]);
-
-    if (collectorsRes.error) console.error("Error fetching collectors count:", collectorsRes.error);
-    if (cuentasRes.error) console.error("Error fetching cuentas para metricas:", cuentasRes.error);
-    if (pagosRes.error) console.error("Error fetching pagos para metricas:", pagosRes.error);
-
-    const totalCollectors = collectorsRes.count ?? 0;
-
-    const cuentas = cuentasRes.data ?? [];
-    const totalCuentas = cuentas.length;
-    const montoCartera = cuentas.reduce((acc, c) => acc + (Number(c.saldo_vencido) || 0), 0);
-
-    const cuentasRiesgo = cuentas.filter((c) => c.estado === ESTADO_RIESGO).length;
-
-    const pagos = pagosRes.data ?? [];
-    const montoRecuperado = pagos.reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
-
-    return {
-        totalCollectors,
-        totalCuentas,
-        montoCartera,
-        montoRecuperado,
-        cuentasRiesgo,
-    };
-}
 

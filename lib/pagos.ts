@@ -163,8 +163,9 @@ export interface NuevoPago {
   facturas?: string[];
 }
 
-export async function registrarPago(p: NuevoPago): Promise<{ error: Error | null }> {
-  const { error } = await supabase.rpc("registrar_pago", {
+/** Registra el pago. Con acuerdo vigente, el servidor lo aplica a las cuotas. */
+export async function registrarPago(p: NuevoPago): Promise<{ acuerdoCumplido: boolean; error: Error | null }> {
+  const { data, error } = await supabase.rpc("registrar_pago", {
     p_cuenta: p.cuentaId,
     p_monto: p.monto,
     p_fecha: p.fecha,
@@ -174,7 +175,7 @@ export async function registrarPago(p: NuevoPago): Promise<{ error: Error | null
     p_comprobante: p.comprobante ?? null,
     p_facturas: p.facturas?.length ? p.facturas : null,
   });
-  return { error };
+  return { acuerdoCumplido: Boolean(data?.acuerdo_cumplido), error };
 }
 
 export async function anularPago(pagoId: string, motivo: string): Promise<{ error: Error | null }> {
@@ -202,9 +203,12 @@ export interface PagoListado {
   cuentaId: string;
   deudor: string;
   clienteNombre: string;
-  userId: string | null;
+  clienteId: string;
+  collectorCuenta: string | null; // collector asignado a la cuenta
+  userId: string | null;          // quien registró el pago
   fecha: string;
   monto: number;
+  montoInteres: number;     // parte del pago que fue interés de un acuerdo
   moneda: string;
   metodo: string | null;
   referencia: string | null;
@@ -217,7 +221,7 @@ export interface PagoListado {
 export async function fetchPagos(desde: string, hasta: string): Promise<PagoListado[]> {
   const { data, error } = await supabase
     .from("historial_pagos")
-    .select("*, cuenta_cartera(cliente, clientes(nombre))")
+    .select("*, cuenta_cartera(cliente, user_id, cliente_id, clientes(nombre))")
     .gte("fecha_pago", desde)
     .lte("fecha_pago", hasta)
     .order("fecha_pago", { ascending: false })
@@ -232,9 +236,12 @@ export async function fetchPagos(desde: string, hasta: string): Promise<PagoList
     cuentaId: r.cuenta_id,
     deudor: r.cuenta_cartera?.cliente ?? "",
     clienteNombre: r.cuenta_cartera?.clientes?.nombre ?? "",
+    clienteId: r.cuenta_cartera?.cliente_id ?? "",
+    collectorCuenta: r.cuenta_cartera?.user_id ?? null,
     userId: r.user_id,
     fecha: r.fecha_pago,
     monto: Number(r.monto),
+    montoInteres: Number(r.monto_interes ?? 0),
     moneda: r.moneda,
     metodo: r.metodo,
     referencia: r.referencia,
@@ -258,16 +265,24 @@ export interface ComisionPago {
 export async function fetchComisiones(pagoIds: string[]): Promise<Map<string, ComisionPago>> {
   const mapa = new Map<string, ComisionPago>();
   if (pagoIds.length === 0) return mapa;
-  const { data, error } = await supabase
-    .from("comisiones")
-    .select("tramo, tasa, monto, estado, motivo, pago_aplicaciones!inner(pago_id, monto)")
-    .in("pago_aplicaciones.pago_id", pagoIds);
+  // En lotes: muchos ids en un solo filtro exceden el largo de la URL.
+  const lotes: string[][] = [];
+  for (let i = 0; i < pagoIds.length; i += 150) lotes.push(pagoIds.slice(i, i + 150));
+  const respuestas = await Promise.all(
+    lotes.map((ids) =>
+      supabase
+        .from("comisiones")
+        .select("tramo, tasa, monto, estado, motivo, pago_aplicaciones!inner(pago_id, monto)")
+        .in("pago_aplicaciones.pago_id", ids)
+    )
+  );
+  const error = respuestas.find((r) => r.error)?.error;
   if (error) {
     console.error("Error fetching comisiones:", error);
     return mapa;
   }
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-  (data ?? []).forEach((r: any) => {
+  respuestas.flatMap((r) => r.data ?? []).forEach((r: any) => {
     const pagoId = r.pago_aplicaciones.pago_id;
     const actual: ComisionPago = mapa.get(pagoId) ?? { pagoId, monto: 0, porDefinir: false, detalle: [] };
     actual.monto += r.estado === "calculada" ? Number(r.monto) : 0;
@@ -282,6 +297,26 @@ export async function fetchComisiones(pagoIds: string[]): Promise<Map<string, Co
     mapa.set(pagoId, actual);
   });
   return mapa;
+}
+
+/** Comisión calculada del mes en curso y acumulada, por moneda (solo admin). */
+export async function fetchTotalesComision(): Promise<{ mes: { moneda: string; monto: number }[]; acumulada: { moneda: string; monto: number }[] }> {
+  const { data, error } = await supabase
+    .from("comisiones")
+    .select("monto, pago_aplicaciones!inner(historial_pagos!inner(moneda, fecha_pago))")
+    .eq("estado", "calculada");
+  if (error) {
+    console.error("Error fetching totales de comisión:", error);
+    return { mes: [], acumulada: [] };
+  }
+  const inicioMes = `${hoyCR().slice(0, 7)}-01`;
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+  const filas = (data ?? []).map((r: any) => ({
+    moneda: r.pago_aplicaciones.historial_pagos.moneda as string,
+    fecha: r.pago_aplicaciones.historial_pagos.fecha_pago as string,
+    monto: Number(r.monto),
+  }));
+  return { mes: filas.filter((f) => f.fecha >= inicioMes), acumulada: filas };
 }
 
 export async function fetchTramos(): Promise<{ clienteId: string; tramo: string; tasa: number }[]> {

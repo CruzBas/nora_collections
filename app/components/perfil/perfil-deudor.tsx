@@ -14,6 +14,7 @@ import {
 import { formatFecha, formatFechaHora, formatMonto } from "@/lib/formato";
 import { Factura, fetchFacturas, textoMora } from "@/lib/pagos";
 import { baseStaff, rutaCuenta } from "@/lib/rutas";
+import { Acuerdo, fetchAcuerdosCuenta } from "@/lib/acuerdos";
 import ResultadoRapidoPanel from "./resultado-rapido";
 import FormularioGestion from "./formulario-gestion";
 import Contacto from "./contacto";
@@ -23,6 +24,7 @@ import Historial from "./historial";
 import FacturasCuenta from "./facturas";
 import PagosCuenta from "./pagos-cuenta";
 import ModalPago from "./modal-pago";
+import AcuerdoCuenta from "./acuerdo";
 
 interface Datos {
   cuenta: CuentaCartera | null;
@@ -30,6 +32,7 @@ interface Datos {
   cambios: CambioEstado[];
   pagos: HistorialPago[];
   facturas: Factura[];
+  acuerdos: Acuerdo[];
   documentos: Documento[];
   promesas: Promesa[];
   estados: EstadoCuenta[];
@@ -63,9 +66,9 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
         fetchCuenta(cuentaId), fetchActividades(cuentaId), fetchHistorialEstados(cuentaId),
         fetchHistorialPorCuenta(cuentaId), fetchDocumentos(cuentaId), fetchPromesas(cuentaId),
         fetchEstados(true), fetchResultadosRapidos(), fetchPlantillas(), fetchTodosLosPerfiles(),
-        fetchMiPerfil(), fetchColaDelDia(), fetchFacturas(cuentaId),
-      ]).then(([cuenta, actividades, cambios, pagos, documentos, promesas, estados, resultados, plantillas, perfiles, yo, cola, facturas]) =>
-        setDatos({ cuenta, actividades, cambios, pagos, facturas, documentos, promesas, estados, resultados, plantillas, perfiles, yo, cola })
+        fetchMiPerfil(), fetchColaDelDia(), fetchFacturas(cuentaId), fetchAcuerdosCuenta(cuentaId),
+      ]).then(([cuenta, actividades, cambios, pagos, documentos, promesas, estados, resultados, plantillas, perfiles, yo, cola, facturas, acuerdos]) =>
+        setDatos({ cuenta, actividades, cambios, pagos, facturas, acuerdos, documentos, promesas, estados, resultados, plantillas, perfiles, yo, cola })
       ),
     [cuentaId]
   );
@@ -202,6 +205,7 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
             <Documentos cuentaId={cuenta.id} documentos={datos.documentos} nombreUsuario={nombreUsuario} onCambio={cargar} />
           </div>
           <div className="flex flex-col gap-5">
+            <AcuerdoCuenta cuenta={cuenta} acuerdos={datos.acuerdos} bloqueado={bloqueado !== null} onCambio={cargar} />
             <FacturasCuenta cuentaId={cuenta.id} moneda={cuenta.moneda ?? "CRC"} facturas={datos.facturas} esAdmin={esAdmin} onCambio={cargar} />
             <PagosCuenta pagos={datos.pagos} esAdmin={esAdmin} nombreUsuario={nombreUsuario} onCambio={cargar} />
           <Historial
@@ -220,6 +224,7 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
         <ModalPago
           cuenta={cuenta}
           facturas={datos.facturas}
+          acuerdo={datos.acuerdos.find((a) => a.estado === "vigente") ?? null}
           onCerrar={() => setMostrarPago(false)}
           onRegistrado={() => {
             setMostrarPago(false);

@@ -303,6 +303,37 @@ export async function fetchPromesas(cuentaId: string): Promise<Promesa[]> {
   }));
 }
 
+export interface PromesaListada extends Promesa {
+  deudor: string;
+  moneda: string;
+  collectorId: string | null;
+}
+
+/** Promesas pendientes de todas las cuentas visibles, de la más antigua a la más nueva. */
+export async function fetchPromesasPendientes(): Promise<PromesaListada[]> {
+  const { data, error } = await supabase
+    .from("promesas_pago")
+    .select("*, cuenta_cartera(cliente, moneda, user_id)")
+    .eq("estado", "pendiente")
+    .order("fecha");
+  if (error) {
+    console.error("Error fetching promesas:", error);
+    return [];
+  }
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
+  return (data ?? []).map((r: any) => ({
+    id: r.id,
+    cuentaId: r.cuenta_id,
+    monto: Number(r.monto),
+    fecha: r.fecha,
+    estado: r.estado,
+    creadoPor: r.creado_por,
+    deudor: r.cuenta_cartera?.cliente ?? "",
+    moneda: r.cuenta_cartera?.moneda ?? "CRC",
+    collectorId: r.cuenta_cartera?.user_id ?? null,
+  }));
+}
+
 // ---------------------------------------------------------------------------
 // Plantillas de correo
 // ---------------------------------------------------------------------------

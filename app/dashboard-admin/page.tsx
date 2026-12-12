@@ -5,9 +5,11 @@ import BarraSuperior from "@/app/components/barra-superior";
 import Card from "@/app/components/card";
 import TablaRendimientoCollectors from "@/app/components/tabla-rendimiento-collectors";
 import ModalDetalleCollector from "@/app/components/modal-detalle-collector";
-import { RendimientoCollector } from "@/app/components/types";
-import { fetchRendimientoCollectors, fetchMetricasAdmin, MetricasAdmin } from "@/lib/appdata";
-import { formatColones } from "@/lib/formato";
+import PanelRecuperacion from "@/app/components/panel-recuperacion";
+import ResumenCartera from "@/app/components/resumen-cartera";
+import { CuentaCartera, ESTADO_RIESGO, RendimientoCollector } from "@/app/components/types";
+import { fetchCollectors, fetchCuentasCartera, fetchRendimientoCollectors } from "@/lib/appdata";
+import { formatPorMoneda } from "@/lib/formato";
 import Link from "next/link";
 import BotonEmpezar from "@/app/components/boton-empezar";
 import { contarDatosPorCompletar } from "@/lib/gestion";
@@ -16,13 +18,8 @@ import { TRAMOS, fetchTramos } from "@/lib/pagos";
 
 export default function DashboardAdmin() {
   const [rendimiento, setRendimiento] = useState<RendimientoCollector[]>([]);
-  const [metricas, setMetricas] = useState<MetricasAdmin>({
-    totalCollectors: 0,
-    totalCuentas: 0,
-    montoCartera: 0,
-    montoRecuperado: 0,
-    cuentasRiesgo: 0,
-  });
+  const [cuentas, setCuentas] = useState<CuentaCartera[]>([]);
+  const [totalCollectors, setTotalCollectors] = useState(0);
   const [cargando, setCargando] = useState(true);
   const [collectorDetalle, setCollectorDetalle] = useState<RendimientoCollector | null>(null);
   const [faltantes, setFaltantes] = useState({ sinTelefono: 0, sinCorreo: 0, sinCollector: 0, sinVencimiento: 0 });
@@ -30,22 +27,28 @@ export default function DashboardAdmin() {
 
   useEffect(() => {
     const cargar = async () => {
-      const [rendimientoData, metricasData, faltantesData] = await Promise.all([
+      const [rendimientoData, cuentasData, collectors, faltantesData, clientes, tramos] = await Promise.all([
         fetchRendimientoCollectors(),
-        fetchMetricasAdmin(),
+        fetchCuentasCartera(),
+        fetchCollectors(),
         contarDatosPorCompletar(),
+        fetchClientes(true),
+        fetchTramos(),
       ]);
       setFaltantes(faltantesData);
-      const [clientes, tramos] = await Promise.all([fetchClientes(true), fetchTramos()]);
       setClientesSinComision(
         clientes.filter((c) => tramos.filter((t) => t.clienteId === c.id).length < TRAMOS.length).map((c) => c.nombre)
       );
       setRendimiento(rendimientoData);
-      setMetricas(metricasData);
+      setCuentas(cuentasData);
+      setTotalCollectors(collectors.length);
       setCargando(false);
     };
     cargar();
   }, []);
+
+  const montoCartera = formatPorMoneda(cuentas.map((c) => ({ moneda: c.moneda, monto: c.saldoVencido })));
+  const cuentasRiesgo = cuentas.filter((c) => c.estado === ESTADO_RIESGO).length;
 
   return (
     <div className="flex flex-col flex-1 min-h-screen bg-nora-bg text-zinc-800 pb-12 select-none">
@@ -63,12 +66,13 @@ export default function DashboardAdmin() {
           <p className="text-sm text-zinc-400">Cargando...</p>
         ) : (
           <>
+            <PanelRecuperacion esAdmin />
+
             <div className="flex flex-row flex-wrap gap-6">
-              <Card title="Collectors activos" value={metricas.totalCollectors} icon="groups" footer="" iconFooter="" color="blue" />
-              <Card title="Cuentas en cartera" value={metricas.totalCuentas} icon="wallet" footer="" iconFooter="" color="blue" />
-              <Card title="Monto en cartera" value={formatColones(metricas.montoCartera)} icon="account_balance" footer="" iconFooter="" color="blue" />
-              <Card title="Monto recuperado" value={formatColones(metricas.montoRecuperado)} icon="payments" footer="" iconFooter="" color="green" />
-              <Card title="Cuentas en riesgo" value={metricas.cuentasRiesgo} icon="warning" footer="" iconFooter="" color="red" />
+              <Card title="Collectors activos" value={totalCollectors} icon="groups" footer="" iconFooter="" color="blue" />
+              <Card title="Cuentas en cartera" value={cuentas.length} icon="wallet" footer="" iconFooter="" color="blue" />
+              <Card title="Monto en cartera" value={montoCartera} icon="account_balance" footer="" iconFooter="" color="blue" />
+              <Card title="Cuentas en riesgo" value={cuentasRiesgo} icon="warning" footer="" iconFooter="" color="red" />
             </div>
 
             {(faltantes.sinTelefono > 0 || faltantes.sinCorreo > 0 || faltantes.sinCollector > 0 || faltantes.sinVencimiento > 0 || clientesSinComision.length > 0) && (
@@ -94,6 +98,8 @@ export default function DashboardAdmin() {
                 </div>
               </section>
             )}
+
+            <ResumenCartera cuentas={cuentas} />
 
             <TablaRendimientoCollectors
               rendimiento={rendimiento}

@@ -7,7 +7,8 @@ import { Cliente, CuentaCartera, EstadoCuenta, Perfil } from "@/app/components/t
 import { fetchClientes } from "@/lib/clientes";
 import { fetchCollectors, fetchCuentasCartera, fetchEstados } from "@/lib/appdata";
 import { actualizarEstadoEnGrupo, asignarEnGrupo } from "@/lib/gestion";
-import { formatFecha, formatMonto } from "@/lib/formato";
+import { formatFecha, formatMonto, hoyCR } from "@/lib/formato";
+import { descargarCSV } from "@/lib/csv";
 import { rutaCuenta } from "@/lib/rutas";
 import { diasMora, textoMora } from "@/lib/pagos";
 
@@ -131,21 +132,15 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
     cargar();
   };
 
-  const exportarCSV = () => {
-    const celda = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const encabezados = ["Deudor", "Cliente", "Cédula", "Teléfono", "Correo", "Moneda", "Saldo", "Mora", "Último pago", "Estado", "Próximo seguimiento", "Collector"];
-    const filas = visibles.map((c) =>
-      [c.cliente, c.clienteNombre, c.cedula, c.telefono, c.correo, c.moneda, c.saldoVencido, textoMora(c.vencimientoPendiente), c.ultPago ?? "Sin pagos", c.estadoNombre, c.proximoSeguimiento,
-        c.collectorId ? nombreCollector.get(c.collectorId) : "Sin asignar"].map(celda).join(",")
+  const exportarCSV = () =>
+    descargarCSV(
+      `cartera_${hoyCR()}.csv`,
+      ["Deudor", "Cliente", "Cédula", "Teléfono", "Correo", "Moneda", "Saldo", "Mora", "Último pago", "Estado", "Próximo seguimiento", "Collector"],
+      visibles.map((c) => [
+        c.cliente, c.clienteNombre, c.cedula, c.telefono, c.correo, c.moneda, c.saldoVencido, textoMora(c.vencimientoPendiente), c.ultPago ?? "Sin pagos",
+        c.estadoNombre, c.proximoSeguimiento, c.collectorId ? nombreCollector.get(c.collectorId) : "Sin asignar",
+      ])
     );
-    const blob = new Blob(["\uFEFF" + [encabezados.join(","), ...filas].join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `cartera_${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
 
   if (cargando) return <p className="text-sm text-zinc-400">Cargando cartera...</p>;
 

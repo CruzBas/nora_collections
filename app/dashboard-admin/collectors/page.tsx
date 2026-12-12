@@ -7,7 +7,7 @@ import ModalDetalleCollector from "@/app/components/modal-detalle-collector";
 import ModalRegistrarUsuario from "@/app/components/modal-registrar-usuario";
 import { Perfil, RendimientoCollector, Rol } from "@/app/components/types";
 import { fetchRendimientoCollectors, fetchTodosLosPerfiles, actualizarRolUsuario, getCurrentUserId, actualizarActivoUsuario, fetchConfiguracion, guardarConfiguracion } from "@/lib/appdata";
-import { formatColones } from "@/lib/formato";
+import { formatPorMoneda } from "@/lib/formato";
 
 export default function CollectorsAdmin() {
   const [rendimiento, setRendimiento] = useState<RendimientoCollector[]>([]);
@@ -77,8 +77,8 @@ export default function CollectorsAdmin() {
   };
 
   // Totales agregados para la tarjeta resumen
-  const totalCartera = rendimiento.reduce((acc, r) => acc + r.montoCartera, 0);
-  const totalRecuperado = rendimiento.reduce((acc, r) => acc + r.montoRecuperado, 0);
+  const totalCartera = formatPorMoneda(rendimiento.map((r) => ({ moneda: r.moneda, monto: r.montoCartera })));
+  const totalRecuperado = formatPorMoneda(rendimiento.map((r) => ({ moneda: r.moneda, monto: r.montoRecuperado })));
   const totalRiesgo = rendimiento.reduce((acc, r) => acc + r.cuentasRiesgo, 0);
 
 
@@ -100,11 +100,11 @@ export default function CollectorsAdmin() {
             <div className="flex flex-row flex-wrap gap-4">
               <div className="bg-white border-t-[3px] border-t-nora-blue border-x border-b border-nora-line rounded-xl p-5 flex flex-col gap-1 w-[240px]">
                 <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Monto en cartera</span>
-                <span className="text-2xl font-semibold text-zinc-950">{formatColones(totalCartera)}</span>
+                <span className="text-2xl font-semibold text-zinc-950">{totalCartera}</span>
               </div>
               <div className="bg-white border-t-[3px] border-t-emerald-500 border-x border-b border-nora-line rounded-xl p-5 flex flex-col gap-1 w-[240px]">
                 <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Monto recuperado</span>
-                <span className="text-2xl font-semibold text-zinc-950">{formatColones(totalRecuperado)}</span>
+                <span className="text-2xl font-semibold text-zinc-950">{totalRecuperado}</span>
               </div>
               <div className="bg-white border-t-[3px] border-t-rose-500 border-x border-b border-nora-line rounded-xl p-5 flex flex-col gap-1 w-[240px]">
                 <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Cuentas en riesgo</span>

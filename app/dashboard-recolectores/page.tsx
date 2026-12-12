@@ -1,98 +1,69 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { fetchCuentasCartera, fetchTareasPendientes, crearTarea, completarTarea } from "@/lib/appdata";
-import { CuentaCartera } from "@/app/components/types";
+import { completarTarea, crearTarea, fetchCuentasCartera, fetchTareasPendientes } from "@/lib/appdata";
+import { CuentaCartera, Tarea } from "@/app/components/types";
 import Tareas from "@/app/components/tareas";
 import BarraSuperior from "@/app/components/barra-superior";
-import FiltrosDashboard from "@/app/components/filtros-dashboard";
-import TarjetasMetricas from "@/app/components/tarjetas-metricas";
-import ActividadHoy from "@/app/components/actividad-hoy";
 import BotonEmpezar from "@/app/components/boton-empezar";
-import { Tarea } from '@/app/components/types';
+import PanelRecuperacion from "@/app/components/panel-recuperacion";
+import PendientesHoy from "@/app/components/pendientes-hoy";
+import ResumenCartera from "@/app/components/resumen-cartera";
 
-
-
-
-
+// Dashboard del collector: lo mismo que el del admin sin comisión, sobre sus
+// cuentas asignadas, más sus pendientes de hoy.
 export default function Dashboard() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [cuentas, setCuentas] = useState<CuentaCartera[]>([]);
   const [tareas, setTareas] = useState<Tarea[]>([]);
 
-  const [cobrador, setCobrador] = useState("Todos");
-  const [equipo, setEquipo] = useState("Alpha");
-  const [fecha, setFecha] = useState("Octubre 2023");
-  const [busqueda, setBusqueda] = useState("");
-
-  const fetchData = async (userId: string) => {
-    setCuentas(await fetchCuentasCartera());
-    setTareas(await fetchTareasPendientes(userId));
-  };
-
   useEffect(() => {
-    const checkUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        router.push("/");
-      } else {
-        setUser(user);
-        fetchData(user.id);
-      }
-    };
-    checkUser();
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (!user) return router.push("/");
+      setUserId(user.id);
+      const [c, t] = await Promise.all([fetchCuentasCartera(user.id), fetchTareasPendientes(user.id)]);
+      setCuentas(c);
+      setTareas(t);
+    });
   }, [router]);
 
   const handleAddTarea = async (nombre: string, descripcion: string) => {
-    if (!user) return;
-    const nuevaTarea = await crearTarea(user.id, nombre, descripcion);
-    if (nuevaTarea) {
-      setTareas(prev => [...prev, nuevaTarea]);
-    }
+    if (!userId) return;
+    const nueva = await crearTarea(userId, nombre, descripcion);
+    if (nueva) setTareas((prev) => [...prev, nueva]);
   };
 
   const handleCompletarTarea = async (id: string) => {
     const { error } = await completarTarea(id);
-    if (!error) {
-      setTareas(prev => prev.filter(t => t.id !== id));
-    }
+    if (!error) setTareas((prev) => prev.filter((t) => t.id !== id));
   };
-
-  const cuentasFiltradas = cuentas.filter(
-    (cuenta) =>
-      cuenta.cliente.toLowerCase().includes(busqueda.toLowerCase()) ||
-      cuenta.id.toLowerCase().includes(busqueda.toLowerCase())
-  );
 
   return (
     <div className="flex flex-col flex-1 min-h-screen bg-nora-bg text-zinc-800 pb-12 select-none">
-      <BarraSuperior
-        pantalla={"Dashboard"}
+      <BarraSuperior pantalla="Dashboard" />
 
-      />
-
-      <main className="p-4 md:p-8 flex flex-col gap-8">
+      <main className="p-4 md:p-8 flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold text-zinc-900">Tu día</h1>
           <BotonEmpezar />
         </div>
 
-        <TarjetasMetricas />
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-
-
-          <ActividadHoy />
-
-          <Tareas
-            tareas={tareas}
-            onAddTarea={handleAddTarea}
-            onCompletarTarea={handleCompletarTarea}
-          />
-        </div>
+        {userId && (
+          <>
+            <PanelRecuperacion esAdmin={false} userId={userId} />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              <PendientesHoy userId={userId} cuentas={cuentas} />
+              <Tareas tareas={tareas} onAddTarea={handleAddTarea} onCompletarTarea={handleCompletarTarea} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-zinc-900 mb-3">Tus cuentas asignadas ({cuentas.length})</h2>
+              <ResumenCartera cuentas={cuentas} />
+            </div>
+          </>
+        )}
       </main>
     </div>
   );

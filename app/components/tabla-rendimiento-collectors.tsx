@@ -1,6 +1,6 @@
 'use client'
 import { RendimientoCollector } from "@/app/components/types";
-import { formatColones } from "@/lib/formato";
+import { formatMonto } from "@/lib/formato";
 
 interface TablaRendimientoCollectorsProps {
   rendimiento: RendimientoCollector[];
@@ -13,7 +13,7 @@ export default function TablaRendimientoCollectors({ rendimiento, onVerDetalle }
     <section className="bg-white border border-nora-line rounded-xl shadow-sm overflow-hidden">
       <div className="p-6 border-b border-nora-line">
         <h3 className="text-base font-semibold text-zinc-900">Rendimiento por collector</h3>
-        <p className="text-xs text-zinc-500 mt-1">Cartera, recuperación y facturas subidas de cada collector.</p>
+        <p className="text-xs text-zinc-500 mt-1">Cartera, recuperado (lo cobrado, incluido el interés de acuerdos) y facturas subidas de cada collector, por moneda.</p>
       </div>
 
       <div className="overflow-x-auto">
@@ -33,11 +33,16 @@ export default function TablaRendimientoCollectors({ rendimiento, onVerDetalle }
           <tbody className="divide-y divide-zinc-100">
             {rendimiento.length > 0 ? (
               rendimiento.map((r) => (
-                <tr key={r.collectorId} className="hover:bg-zinc-50/30 transition-colors">
-                  <td className="py-4 px-6 text-sm font-semibold text-zinc-800">{r.nombre || r.email}</td>
+                <tr key={`${r.collectorId}-${r.moneda}`} className="hover:bg-zinc-50/30 transition-colors">
+                  <td className="py-4 px-6 text-sm font-semibold text-zinc-800">
+                    {r.nombre || r.email}
+                    {rendimiento.some((x) => x.collectorId === r.collectorId && x.moneda !== r.moneda) && (
+                      <span className="ml-2 text-[11px] font-medium text-zinc-500">{r.moneda}</span>
+                    )}
+                  </td>
                   <td className="py-4 px-6 text-center text-sm font-semibold text-zinc-700">{r.totalCuentas}</td>
-                  <td className="py-4 px-6 text-sm font-semibold text-zinc-900">{formatColones(r.montoCartera)}</td>
-                  <td className="py-4 px-6 text-sm font-semibold text-emerald-600">{formatColones(r.montoRecuperado)}</td>
+                  <td className="py-4 px-6 text-sm font-semibold text-zinc-900">{formatMonto(r.montoCartera, r.moneda)}</td>
+                  <td className="py-4 px-6 text-sm font-semibold text-emerald-600">{formatMonto(r.montoRecuperado, r.moneda)}</td>
                   <td className="py-4 px-6 text-center">
                     <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${r.cuentasRiesgo > 0 ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-700"
                       }`}>

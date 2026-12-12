@@ -35,3 +35,10 @@ export const formatFechaHora = (valor: string | null | undefined) =>
 
 /** Fecha de hoy en Costa Rica como "YYYY-MM-DD". */
 export const hoyCR = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Costa_Rica" });
+
+/** Suma por moneda y la muestra sin mezclar: "₡1,000 + $50". */
+export function formatPorMoneda(filas: { moneda?: string | null; monto: number }[]): string {
+  const t = new Map<string, number>();
+  filas.forEach((f) => t.set(f.moneda ?? "CRC", (t.get(f.moneda ?? "CRC") ?? 0) + f.monto));
+  return t.size ? Array.from(t, ([m, v]) => formatMonto(v, m)).join(" + ") : formatMonto(0);
+}

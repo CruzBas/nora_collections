@@ -4,11 +4,13 @@ import { useState } from "react";
 import { CuentaCartera } from "@/app/components/types";
 import { subirFactura } from "@/lib/appdata";
 import { Factura, METODOS_PAGO, registrarPago, textoMora } from "@/lib/pagos";
-import { formatMonto, hoyCR } from "@/lib/formato";
+import { formatFecha, formatMonto, hoyCR } from "@/lib/formato";
+import { Acuerdo, cuotaPendiente, nombreCuota, pendienteAcuerdo, proximaCuota } from "@/lib/acuerdos";
 
 interface Props {
   cuenta: CuentaCartera;
   facturas: Factura[];
+  acuerdo: Acuerdo | null;
   onCerrar: () => void;
   onRegistrado: () => void;
 }
@@ -18,10 +20,14 @@ const etiqueta = "text-xs font-medium text-zinc-600 flex flex-col gap-1.5";
 
 // Registra un pago con comprobante. El servidor lo aplica a las facturas
 // (la elegida primero, luego la más antigua), baja el saldo y calcula la comisión.
-export default function ModalPago({ cuenta, facturas, onCerrar, onRegistrado }: Props) {
+// Con acuerdo vigente, el pago se aplica a las cuotas en orden: el tope es lo
+// que falta del acuerdo (incluye interés) y solo el capital baja facturas.
+export default function ModalPago({ cuenta, facturas, acuerdo, onCerrar, onRegistrado }: Props) {
   const abiertas = facturas.filter((f) => f.saldo > 0);
   const moneda = cuenta.moneda ?? "CRC";
-  const [monto, setMonto] = useState("");
+  const proxima = acuerdo ? proximaCuota(acuerdo) : null;
+  const maximo = acuerdo ? pendienteAcuerdo(acuerdo) : cuenta.saldoVencido;
+  const [monto, setMonto] = useState(proxima ? String(cuotaPendiente(proxima)) : "");
   const [fecha, setFecha] = useState(hoyCR());
   const [metodo, setMetodo] = useState<string>("sinpe");
   const [referencia, setReferencia] = useState("");
@@ -34,7 +40,11 @@ export default function ModalPago({ cuenta, facturas, onCerrar, onRegistrado }: 
     e.preventDefault();
     const valor = Number(monto);
     if (!(valor > 0)) return setError("Escribe un monto mayor que cero.");
-    if (valor > cuenta.saldoVencido) return setError(`El pago supera el saldo (${formatMonto(cuenta.saldoVencido, moneda)}).`);
+    if (valor > maximo) {
+      return setError(acuerdo
+        ? `El pago supera lo que falta del acuerdo (${formatMonto(maximo, moneda)}).`
+        : `El pago supera el saldo (${formatMonto(maximo, moneda)}).`);
+    }
     setGuardando(true);
     setError(null);
     try {
@@ -71,12 +81,20 @@ export default function ModalPago({ cuenta, facturas, onCerrar, onRegistrado }: 
           </button>
         </div>
 
+        {acuerdo && (
+          <p className="text-xs p-3 rounded-lg border bg-blue-50 text-zinc-800 border-blue-200">
+            Acuerdo vigente: falta {formatMonto(maximo, moneda)}.
+            {proxima && <> Próxima: {nombreCuota(proxima)} de {formatMonto(cuotaPendiente(proxima), moneda)} el {formatFecha(proxima.fecha)}.</>}
+            {" "}Se aplica a las cuotas en orden.
+          </p>
+        )}
+
         {error && <p role="alert" className="text-xs font-medium p-3 rounded-lg border bg-red-50 text-red-700 border-red-200">{error}</p>}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className={etiqueta}>
             Monto ({moneda})
-            <input type="number" inputMode="decimal" min="0.01" step="0.01" required value={monto} onChange={(e) => setMonto(e.target.value)} className={campo} autoFocus />
+            <input type="number" inputMode="decimal" min="0.01" step="0.01" max={maximo} required value={monto} onChange={(e) => setMonto(e.target.value)} className={campo} autoFocus />
           </label>
           <label className={etiqueta}>
             Fecha del pago

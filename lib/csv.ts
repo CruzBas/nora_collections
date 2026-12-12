@@ -99,3 +99,16 @@ export function leerFecha(texto: string): string | null {
   if (fecha.getUTCFullYear() !== anio || fecha.getUTCMonth() !== mes - 1 || fecha.getUTCDate() !== dia) return "";
   return fecha.toISOString().slice(0, 10);
 }
+
+/** Descarga un CSV (UTF-8 con BOM para que Excel respete las tildes). */
+export function descargarCSV(nombreArchivo: string, encabezados: string[], filas: unknown[][]): void {
+  const celda = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lineas = [encabezados, ...filas].map((f) => f.map(celda).join(","));
+  const blob = new Blob(["\uFEFF" + lineas.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombreArchivo;
+  a.click();
+  URL.revokeObjectURL(url);
+}

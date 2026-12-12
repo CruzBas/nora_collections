@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import BarraSuperior from "@/app/components/barra-superior";
 import { EstadoCuenta } from "@/app/components/types";
-import { fetchEstados } from "@/lib/appdata";
+import { fetchConfiguracion, fetchEstados, guardarConfiguracion } from "@/lib/appdata";
+import { META_POR_DEFECTO, MetaMensual } from "@/app/components/panel-recuperacion";
+import { formatMonto } from "@/lib/formato";
 import {
   Plantilla, ResultadoRapido, actualizarDiasResultado, actualizarPlantilla,
   fetchPlantillas, fetchResultadosRapidos,
@@ -16,13 +18,15 @@ export default function ConfiguracionPage() {
   const [resultados, setResultados] = useState<ResultadoRapido[]>([]);
   const [plantillas, setPlantillas] = useState<Plantilla[]>([]);
   const [estados, setEstados] = useState<EstadoCuenta[]>([]);
+  const [meta, setMeta] = useState<MetaMensual | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
 
   const cargar = () =>
-    Promise.all([fetchResultadosRapidos(), fetchPlantillas(), fetchEstados(true)]).then(([r, p, e]) => {
+    Promise.all([fetchResultadosRapidos(), fetchPlantillas(), fetchEstados(true), fetchConfiguracion<MetaMensual>("meta_mensual", META_POR_DEFECTO)]).then(([r, p, e, m]) => {
       setResultados(r);
       setPlantillas(p);
       setEstados(e);
+      setMeta({ ...META_POR_DEFECTO, ...m });
     });
 
   useEffect(() => {
@@ -57,6 +61,22 @@ export default function ConfiguracionPage() {
     cargar();
   };
 
+  const guardarMeta = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const nueva: MetaMensual = {};
+    for (const moneda of Object.keys(META_POR_DEFECTO)) {
+      const valor = Number(form.get(moneda) || 0);
+      if (!(valor >= 0)) return setAviso({ tipo: "error", texto: "La meta debe ser un monto de 0 en adelante." });
+      nueva[moneda] = valor;
+    }
+    const { error } = await guardarConfiguracion("meta_mensual", nueva);
+    setAviso(error
+      ? { tipo: "error", texto: `No se guardó la meta: ${error.message}` }
+      : { tipo: "ok", texto: `Meta mensual: ${Object.entries(nueva).map(([m, v]) => formatMonto(v, m)).join(" y ")}.` });
+    cargar();
+  };
+
   const nombreEstado = (clave: string) => estados.find((e) => e.clave === clave)?.nombre ?? clave;
 
   return (
@@ -69,6 +89,24 @@ export default function ConfiguracionPage() {
           <p role={aviso.tipo === "error" ? "alert" : "status"} className={`text-xs font-medium p-3 rounded-lg border ${aviso.tipo === "ok" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"}`}>
             {aviso.texto}
           </p>
+        )}
+
+        {meta && (
+          <form onSubmit={guardarMeta} className="bg-white border border-nora-line rounded-xl p-5 flex flex-col gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-zinc-900">Meta mensual de recuperación</h2>
+              <p className="text-xs text-zinc-500 mt-1">Meta del equipo por moneda. Se compara con lo recuperado del mes en los dashboards. 0 = sin meta.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {Object.keys(META_POR_DEFECTO).map((moneda) => (
+                <label key={moneda} className="text-xs text-zinc-600 flex flex-col gap-1">
+                  Meta en {moneda === "CRC" ? "colones" : "dólares"} ({moneda})
+                  <input name={moneda} type="number" min="0" step="0.01" defaultValue={meta[moneda] ?? 0} className={`${campo} h-10`} />
+                </label>
+              ))}
+            </div>
+            <button type="submit" className="self-end h-9 px-4 rounded-lg bg-nora-blue hover:bg-nora-blue-hover text-white text-sm font-semibold">Guardar meta</button>
+          </form>
         )}
 
         <section className="bg-white border border-nora-line rounded-xl overflow-hidden">

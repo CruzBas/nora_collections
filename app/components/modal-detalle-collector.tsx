@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { CuentaCartera, HistorialPago, RendimientoCollector } from "@/app/components/types";
 import { fetchCuentasCartera, fetchHistorialPorUsuario } from "@/lib/appdata";
-import { formatColones, formatFecha } from "@/lib/formato";
+import { formatFecha, formatMonto } from "@/lib/formato";
 import { textoMora } from "@/lib/pagos";
 
 interface ModalDetalleCollectorProps {
@@ -63,7 +63,7 @@ export default function ModalDetalleCollector({ collector, onClose }: ModalDetal
                     <span className="text-sm font-semibold text-zinc-800">{c.cliente}</span>
                     <span className="text-[10px] text-zinc-400">{c.estadoNombre} · mora {textoMora(c.vencimientoPendiente)}</span>
                   </div>
-                  <span className="text-sm font-semibold text-rose-600">{formatColones(c.saldoVencido)}</span>
+                  <span className="text-sm font-semibold text-rose-600">{formatMonto(c.saldoVencido, c.moneda)}</span>
                 </div>
               ))}
             </div>
@@ -88,7 +88,7 @@ export default function ModalDetalleCollector({ collector, onClose }: ModalDetal
               {facturas.map((f) => (
                 <div key={f.id} className="bg-white border border-nora-line rounded-lg p-3 flex items-center justify-between">
                   <div className="flex flex-col">
-                    <span className="text-sm font-semibold text-zinc-800">{formatColones(f.monto)}</span>
+                    <span className="text-sm font-semibold text-zinc-800">{formatMonto(f.monto, f.moneda)}</span>
                     <span className="text-[10px] text-zinc-400">{formatFecha(f.fechaPago)}{f.anulado ? " · anulado" : ""}</span>
                   </div>
                   <a

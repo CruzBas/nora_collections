@@ -64,6 +64,7 @@ export default function PagosCuenta({ pagos, esAdmin, nombreUsuario, onCambio }:
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className={`text-sm font-semibold text-zinc-900 ${p.anulado ? "line-through" : ""}`}>
                     {formatMonto(p.monto, p.moneda)} · {formatFecha(p.fechaPago)}
+                    {p.montoInteres > 0 && <span className="ml-2 text-xs font-normal text-zinc-500">incluye interés {formatMonto(p.montoInteres, p.moneda)}</span>}
                   </span>
                   <div className="flex items-center gap-3">
                     {p.facturaUrl && (

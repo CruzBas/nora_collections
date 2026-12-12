@@ -56,33 +56,6 @@ export interface Card {
 
 }
 
-export interface Persona {
-  id: string;
-  nombre: string;
-  apellidoPaterno: string;
-  apellidoMaterno: string;
-  deuda: string;
-  fechadeUltimoPago: string;
-  diasdeMora: number;
-
-}
-
-export interface Acuerdo {
-  id: string;
-  persona: string;
-  fechaVencimiento: string;
-  montoAcuerdo: string;
-  fechaPago: string;
-  montodeuda: number;
-  cuota: number,
-  fechaAcuerdo: string,
-  numeroPagos: number,
-  frecuencia: string,
-  tipoAcuerdo: string,
-  // Collector dueño del acuerdo. Solo se llena en las vistas de admin.
-  collectorId?: string;
-}
-
 export interface HistorialPago {
   id: string;
   cuentaId?: string;
@@ -90,6 +63,7 @@ export interface HistorialPago {
   userId: string;
   fechaPago: string;
   monto: number;
+  montoInteres: number;  // parte del pago que fue interés de un acuerdo
   moneda: string;
   metodo: string | null;
   referencia: string | null;
@@ -131,11 +105,12 @@ export interface PortalResumen {
   porEstado: { estado: string; nombre: string; moneda: string; monto: number; cuentas: number }[];
 }
 
-// Fila del reporte de rendimiento por collector (ver get_rendimiento_collectors)
+// Fila del reporte de rendimiento: una por collector y moneda (ver get_rendimiento_collectors)
 export interface RendimientoCollector {
   collectorId: string;
   nombre: string | null;
   email: string;
+  moneda: string;
   totalCuentas: number;
   montoCartera: number;
   cuentasRiesgo: number;
