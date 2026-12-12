@@ -75,8 +75,8 @@ export async function POST(request: Request) {
 
   // 5. Crea el usuario ya confirmado (el admin lo está dando de alta a mano,
   //    no necesita confirmar correo)
-  //    El rol va en app_metadata (solo la service role lo escribe): el trigger
-  //    de la base crea el perfil directamente con ese rol y cliente.
+  //    El rol también va en app_metadata (solo la service role lo escribe)
+  //    para que el trigger cree el perfil con ese rol desde el inicio.
   const { data: creado, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
@@ -91,7 +91,27 @@ export async function POST(request: Request) {
     );
   }
 
-  // 6. La contraseña que puso el admin es solo temporal: se le manda al
+  // 6. Fija el rol y el cliente en el perfil con la sesión del admin (así la
+  //    auditoría registra quién lo hizo) y confirma que quedó bien. Si no,
+  //    el usuario se borra: nunca debe quedar un usuario con un rol distinto.
+  const comoLlamante = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const clienteEsperado = rol === "cliente" ? clienteId! : null;
+  const { data: perfil, error: perfilUpdateError } = await comoLlamante
+    .from("profiles")
+    .update({ role: rol, cliente_id: clienteEsperado })
+    .eq("id", creado.user.id)
+    .select("role, cliente_id")
+    .single();
+  if (perfilUpdateError || perfil?.role !== rol || perfil?.cliente_id !== clienteEsperado) {
+    await admin.auth.admin.deleteUser(creado.user.id);
+    console.error("No se pudo fijar el rol del usuario nuevo:", perfilUpdateError);
+    return Response.json({ error: "No se pudo asignar el rol; el usuario no se creó." }, { status: 500 });
+  }
+
+  // 7. La contraseña que puso el admin es solo temporal: se le manda al
   //    usuario un correo de "restablecer contraseña" para que ponga la suya.
   //    Al hacer clic queda con una sesión de recuperación en /actualizar-password,
   //    donde define su contraseña real y de ahí entra a la app con sus credenciales.
