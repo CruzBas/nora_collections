@@ -60,7 +60,7 @@ export default function ModalDetalleCollector({ collector, onClose }: ModalDetal
                 <div key={c.id} className="bg-nora-bg border border-zinc-100 rounded-lg p-3 flex items-center justify-between">
                   <div className="flex flex-col">
                     <span className="text-sm font-semibold text-zinc-800">{c.cliente}</span>
-                    <span className="text-[10px] text-zinc-400">{c.etapa} · {c.diasMora} días mora</span>
+                    <span className="text-[10px] text-zinc-400">{c.estadoNombre} · {c.diasMora} días mora</span>
                   </div>
                   <span className="text-sm font-semibold text-rose-600">{formatColones(c.saldoVencido)}</span>
                 </div>

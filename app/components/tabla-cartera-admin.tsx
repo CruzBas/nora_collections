@@ -40,7 +40,7 @@ export default function TablaCarteraAdmin({
   const exportarCSV = () => {
     if (cuentasFiltradas.length === 0) return;
 
-    const encabezados = ["ID", "Cliente", "Teléfono", "Saldo Vencido (CRC)", "Días Mora", "Etapa", "Último Pago", "Cobrador Asignado", "ID Cobrador"];
+    const encabezados = ["ID", "Cliente", "Teléfono", "Saldo Vencido (CRC)", "Días Mora", "Estado", "Último Pago", "Cobrador Asignado", "ID Cobrador"];
     
     const filas = cuentasFiltradas.map((c) => {
       const cobrador = c.collectorId ? collectorPorId.get(c.collectorId) : null;
@@ -52,7 +52,7 @@ export default function TablaCarteraAdmin({
         `"${(c.telefono || "").replace(/"/g, '""')}"`,
         c.saldoVencido ?? 0,
         c.diasMora ?? 0,
-        `"${c.etapa || ""}"`,
+        `"${(c.estadoNombre || "").replace(/"/g, '""')}"`,
         `"${c.ultPago || ""}"`,
         `"${nombreCobrador.replace(/"/g, '""')}"`,
         `"${c.collectorId || ""}"`
@@ -120,7 +120,7 @@ export default function TablaCarteraAdmin({
               <th className="py-4 px-6">Cliente</th>
               <th className="py-4 px-6">Saldo vencido</th>
               <th className="py-4 px-6 text-center">Días mora</th>
-              <th className="py-4 px-6">Etapa</th>
+              <th className="py-4 px-6">Estado</th>
               <th className="py-4 px-6">Asignado a</th>
               <th className="py-4 px-6 text-right">Acción</th>
             </tr>
@@ -167,7 +167,7 @@ export default function TablaCarteraAdmin({
                     </td>
                     <td className="py-4 px-6 text-sm text-zinc-700">
                       <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-700">
-                        {cuenta.etapa}
+                        {cuenta.estadoNombre}
                       </span>
                     </td>
                     <td className="py-4 px-6">

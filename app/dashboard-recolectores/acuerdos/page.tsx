@@ -6,7 +6,7 @@ import { Form_acuerdo } from "@/app/components/form_acuerdo";
 import BarraSuperior from "@/app/components/barra-superior";
 import Card from "@/app/components/card";
 import { formatColones } from "@/lib/formato";
-import { CuentaCartera, EtapaCobranza, Acuerdo } from "@/app/components/types";
+import { CuentaCartera, Acuerdo } from "@/app/components/types";
 
 import TablaAcuerdos from "@/app/components/tabla-acuerdos";
 export default function Acuerdos() {

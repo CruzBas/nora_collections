@@ -3,7 +3,7 @@ import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchCuentasCartera, fetchTareasPendientes, fetchHistorialPorUsuario } from "@/lib/appdata"
 import { formatColones } from "@/lib/formato";
-import { CuentaCartera, Tarea, HistorialPago } from "./types"
+import { CuentaCartera, Tarea, HistorialPago, ESTADO_RIESGO } from "./types"
 import { useRouter } from "next/navigation";
 
 
@@ -52,11 +52,7 @@ export default function TarjetasMetricas() {
     checkUser();
   }, [router]);
 
-  const cuentasRiesgoCritico = cuentas.filter(
-    (cuenta) =>
-      cuenta.etapa && cuenta.etapa.toLowerCase().replace(/[-_ ]/g, "") === "prelegal"
-  );
-  const riesgoCritico = cuentasRiesgoCritico.length;
+  const riesgoCritico = cuentas.filter((cuenta) => cuenta.estado === ESTADO_RIESGO).length;
   const cuentasMoraMas60 = cuentas.filter((c) => Number(c.diasMora) > 60).length;
 
   return (

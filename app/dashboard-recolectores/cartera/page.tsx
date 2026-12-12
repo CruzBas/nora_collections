@@ -2,10 +2,10 @@
 
 import BarraSuperior from "@/app/components/barra-superior";
 import TablaCartera from "@/app/components/tabla-cartera";
-import { CuentaCartera, EtapaCobranza, Acuerdo } from "@/app/components/types";
+import { CuentaCartera, EstadoCuenta, Acuerdo, ESTADO_RIESGO } from "@/app/components/types";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { fetchCuentasCartera, fetchAcuerdos as fetchAcuerdosData, actualizarEtapaCuenta } from "@/lib/appdata";
+import { fetchCuentasCartera, fetchAcuerdos as fetchAcuerdosData, actualizarEstadoCuenta, fetchEstados } from "@/lib/appdata";
 import Card from "@/app/components/card";
 import { formatColones } from "@/lib/formato";
 
@@ -16,15 +16,21 @@ export default function Cartera() {
 
     const [acuerdos, setAcuerdos] = useState<Acuerdo[]>([]);
 
+    const [estados, setEstados] = useState<EstadoCuenta[]>([]);
+
+    const [errorEstado, setErrorEstado] = useState<string | null>(null);
+
     const cargarDatos = async () => {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
-        const [cuentasData, acuerdosData] = await Promise.all([
+        const [cuentasData, acuerdosData, estadosData] = await Promise.all([
             fetchCuentasCartera(user.id),
             fetchAcuerdosData(user.id),
+            fetchEstados(),
         ]);
         setCuentas(cuentasData);
         setAcuerdos(acuerdosData);
+        setEstados(estadosData);
     };
 
     useEffect(() => {
@@ -39,29 +45,33 @@ export default function Cartera() {
         0
     );
 
-    // Cuentas en etapa de riesgo (Pre-legal)
-    const cuentasRiesgoCritico = cuentas.filter(
-        (cuenta) =>
-            cuenta.etapa && cuenta.etapa.toLowerCase().replace(/[-_ ]/g, "") === "prelegal"
-    );
-
-    const riesgoCritico = cuentasRiesgoCritico.length;
+    // Cuentas en riesgo: estado «Escalación legal»
+    const riesgoCritico = cuentas.filter((cuenta) => cuenta.estado === ESTADO_RIESGO).length;
     const acuerdosPago = acuerdos.length;
 
-    const cambiarEtapa = async (
-        id: string,
-        etapa: EtapaCobranza
-    ) => {
-        // Optimistic update
+    // Actualización optimista; si el servidor la rechaza (p. ej. sacar una
+    // cuenta de «Cliente fallecido» sin ser admin) se revierte y se avisa.
+    const cambiarEstado = async (id: string, estado: string) => {
+        const anterior = cuentas.find((cuenta) => cuenta.id === id);
+        if (!anterior) return;
+        const estadoNombre = estados.find((e) => e.clave === estado)?.nombre ?? estado;
+
+        setErrorEstado(null);
         setCuentas((prev) =>
-            prev.map((cuenta) =>
-                cuenta.id === id
-                    ? { ...cuenta, etapa }
-                    : cuenta
-            )
+            prev.map((cuenta) => (cuenta.id === id ? { ...cuenta, estado, estadoNombre } : cuenta))
         );
 
-        await actualizarEtapaCuenta(id, etapa);
+        const { error } = await actualizarEstadoCuenta(id, estado);
+        if (error) {
+            setCuentas((prev) =>
+                prev.map((cuenta) =>
+                    cuenta.id === id
+                        ? { ...cuenta, estado: anterior.estado, estadoNombre: anterior.estadoNombre }
+                        : cuenta
+                )
+            );
+            setErrorEstado(`No se pudo cambiar el estado de ${anterior.cliente}: ${error.message}`);
+        }
     };
 
     const actualizarCuenta = (id: string, updates: Partial<CuentaCartera>) => {
@@ -115,9 +125,15 @@ export default function Cartera() {
                         color="red"
                     />
                 </div>
+                {errorEstado && (
+                    <p role="alert" className="text-xs font-medium p-3 rounded-lg border bg-rose-50 border-rose-200 text-rose-700">
+                        {errorEstado}
+                    </p>
+                )}
                 <TablaCartera
                     cuentas={cuentas}
-                    onCambiarEtapa={cambiarEtapa}
+                    estados={estados}
+                    onCambiarEstado={cambiarEstado}
                     onActualizarCuenta={actualizarCuenta}
                 />
             </main>
