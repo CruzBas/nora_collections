@@ -60,7 +60,7 @@ export default function ActividadHoy() {
           <div className="flex flex-col gap-1">
             <div className="flex justify-between items-baseline">
               <span className="text-sm font-bold text-zinc-800">Acuerdo #AC-9012</span>
-              <span className="text-[11px] font-bold text-zinc-400">₡3 500 / ₡8 900</span>
+              <span className="text-[11px] font-bold text-zinc-400">₡3,500 / ₡8,900</span>
             </div>
             <div className="w-full bg-zinc-200/60 h-1.5 rounded-full overflow-hidden mt-1">
               <div className="bg-blue-600 h-full w-[89%]" />

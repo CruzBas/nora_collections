@@ -52,7 +52,7 @@ export default function NavLinks({ rol = "collector" }: { rol?: Rol }) {
                             href={enlace.href}
                             className={`group flex items-center justify-between py-3 px-4 rounded-lg transition-all relative  ${esActivo
                                 ? "bg-zinc-100 text-blue-600 font-semibold shadow-sm"
-                                : "text-zinc-650 hover:bg-zinc-50 hover:text-zinc-900 font-medium"
+                                : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 font-medium"
                                 }`}
                         >
                             <div className="flex items-center gap-3">
@@ -74,7 +74,7 @@ export default function NavLinks({ rol = "collector" }: { rol?: Rol }) {
                 <div className="flex flex-col gap-1">
                     <button
                         onClick={handleCerrarSesion}
-                        className="group flex items-center gap-3 py-3 px-4 rounded-lg transition-all text-zinc-650 hover:bg-zinc-50 hover:text-zinc-900 font-medium cursor-pointer"
+                        className="group flex items-center gap-3 py-3 px-4 rounded-lg transition-all text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 font-medium cursor-pointer"
                     >
                         <span className="text-sm">Cerrar Sesión</span>
                         <span className="material-symbols-outlined">logout</span>
