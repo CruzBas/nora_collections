@@ -7,6 +7,7 @@ import { Cliente, CuentaCartera, Perfil } from "@/app/components/types";
 import { actualizarActivoUsuario, fetchCuentasCartera, registrarUsuario } from "@/lib/appdata";
 import { DatosCliente, fetchClientes, fetchUsuariosPortal, guardarCliente } from "@/lib/clientes";
 import { formatMonto } from "@/lib/formato";
+import { TRAMOS, fetchTramos, guardarTasa } from "@/lib/pagos";
 
 type Aviso = { tipo: "ok" | "error"; texto: string };
 const campo = "w-full h-10 px-3 border border-nora-line rounded-lg bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none";
@@ -24,6 +25,7 @@ export default function ClientesPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [cuentas, setCuentas] = useState<CuentaCartera[]>([]);
   const [usuarios, setUsuarios] = useState<Perfil[]>([]);
+  const [tramos, setTramos] = useState<{ clienteId: string; tramo: string; tasa: number }[]>([]);
   const [cargando, setCargando] = useState(true);
   const [editando, setEditando] = useState<{ id: string | null; datos: DatosCliente } | null>(null);
   const [nuevoUsuario, setNuevoUsuario] = useState<{ clienteId: string; email: string; password: string } | null>(null);
@@ -31,10 +33,11 @@ export default function ClientesPage() {
 
   const cargar = useCallback(
     () =>
-      Promise.all([fetchClientes(), fetchCuentasCartera(), fetchUsuariosPortal()]).then(([c, cu, u]) => {
+      Promise.all([fetchClientes(), fetchCuentasCartera(), fetchUsuariosPortal(), fetchTramos()]).then(([c, cu, u, t]) => {
         setClientes(c);
         setCuentas(cu);
         setUsuarios(u);
+        setTramos(t);
         setCargando(false);
       }),
     []
@@ -77,6 +80,17 @@ export default function ClientesPage() {
     if (u.activo && !window.confirm(`¿Desactivar a ${u.email}? Pierde el acceso al portal de inmediato.`)) return;
     const { error } = await actualizarActivoUsuario(u.id, !u.activo);
     setAviso(error ? { tipo: "error", texto: error.message } : { tipo: "ok", texto: `${u.email} ${u.activo ? "desactivado" : "activado"}.` });
+    cargar();
+  };
+
+  const guardarTramo = async (cliente: Cliente, tramo: string, valor: string, anterior: number | undefined) => {
+    const tasa = valor.trim() === "" ? null : Number(valor);
+    if (tasa !== null && !(tasa >= 0 && tasa <= 100)) return setAviso({ tipo: "error", texto: "La tasa debe estar entre 0 y 100 %." });
+    if (tasa === (anterior ?? null)) return;
+    const { error } = await guardarTasa(cliente.id, tramo, tasa);
+    setAviso(error
+      ? { tipo: "error", texto: `No se guardó la tasa: ${error.message}` }
+      : { tipo: "ok", texto: `Comisión de ${cliente.nombre} actualizada. Los pagos con comisión por definir se recalculan solos.` });
     cargar();
   };
 
@@ -149,6 +163,32 @@ export default function ClientesPage() {
                     <Link href={`/dashboard-admin/clientes/${c.id}/portal`} className="h-9 px-3 inline-flex items-center rounded-lg border border-nora-line text-sm font-semibold hover:border-nora-blue">Ver portal</Link>
                     <button type="button" onClick={() => setEditando({ id: c.id, datos: { ...c } })} className="h-9 px-3 rounded-lg border border-nora-line text-sm font-semibold hover:border-nora-blue">Editar</button>
                   </div>
+                </div>
+
+                <div className="border-t border-nora-line pt-3 flex flex-col gap-2">
+                  <h3 className="text-sm font-semibold text-zinc-800">Comisión por antigüedad de la factura</h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {TRAMOS.map((t) => {
+                      const actual = tramos.find((x) => x.clienteId === c.id && x.tramo === t.clave)?.tasa;
+                      return (
+                        <label key={t.clave} className={etiqueta}>
+                          {t.nombre}
+                          <div className="relative">
+                            <input
+                              type="number" min="0" max="100" step="0.01"
+                              defaultValue={actual ?? ""}
+                              key={`${c.id}-${t.clave}-${actual ?? ""}`}
+                              placeholder="Por definir"
+                              onBlur={(e) => guardarTramo(c, t.clave, e.target.value, actual)}
+                              className={`${campo} pr-7`}
+                            />
+                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-zinc-500" aria-hidden>%</span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="text-xs text-zinc-500">Se aplica al monto pagado a capital según los días de atraso de cada factura el día del pago. La tasa queda fija en cada pago.</p>
                 </div>
 
                 <div className="border-t border-nora-line pt-3 flex flex-col gap-2">

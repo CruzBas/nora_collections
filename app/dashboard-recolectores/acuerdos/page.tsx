@@ -92,7 +92,6 @@ export default function Acuerdos() {
                             acuerdos={acuerdos}
                             onEdit={handleEditarAcuerdo}
                             onDelete={handleEliminarAcuerdo}
-                            onActualizarAcuerdo={actualizarAcuerdo}
                         />
                     </div>
                 </div>

@@ -126,14 +126,14 @@ export default function NuevaCuentaForm({ collectors, onCreada, cuentaParaEditar
         <div className="flex gap-2">
           <label className={`${etiqueta} w-28`}>
             Moneda
-            <select value={datos.moneda} onChange={(e) => cambiar("moneda", e.target.value)} className={campo}>
+            <select value={datos.moneda} onChange={(e) => cambiar("moneda", e.target.value)} disabled={!!cuentaParaEditar} className={`${campo} disabled:bg-zinc-100`}>
               <option value="CRC">₡ CRC</option>
               <option value="USD">$ USD</option>
             </select>
           </label>
           <label className={`${etiqueta} flex-1`}>
-            Saldo
-            <input type="number" min="0" step="0.01" value={datos.saldoVencido} onChange={(e) => cambiar("saldoVencido", Number(e.target.value))} className={campo} />
+            {cuentaParaEditar ? "Saldo (cambia con facturas y pagos)" : "Saldo inicial"}
+            <input type="number" min="0" step="0.01" value={datos.saldoVencido} onChange={(e) => cambiar("saldoVencido", Number(e.target.value))} disabled={!!cuentaParaEditar} className={`${campo} disabled:bg-zinc-100`} />
           </label>
         </div>
         <label className={etiqueta}>

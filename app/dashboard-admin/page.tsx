@@ -11,6 +11,8 @@ import { formatColones } from "@/lib/formato";
 import Link from "next/link";
 import BotonEmpezar from "@/app/components/boton-empezar";
 import { contarDatosPorCompletar } from "@/lib/gestion";
+import { fetchClientes } from "@/lib/clientes";
+import { TRAMOS, fetchTramos } from "@/lib/pagos";
 
 export default function DashboardAdmin() {
   const [rendimiento, setRendimiento] = useState<RendimientoCollector[]>([]);
@@ -23,7 +25,8 @@ export default function DashboardAdmin() {
   });
   const [cargando, setCargando] = useState(true);
   const [collectorDetalle, setCollectorDetalle] = useState<RendimientoCollector | null>(null);
-  const [faltantes, setFaltantes] = useState({ sinTelefono: 0, sinCorreo: 0, sinCollector: 0 });
+  const [faltantes, setFaltantes] = useState({ sinTelefono: 0, sinCorreo: 0, sinCollector: 0, sinVencimiento: 0 });
+  const [clientesSinComision, setClientesSinComision] = useState<string[]>([]);
 
   useEffect(() => {
     const cargar = async () => {
@@ -33,6 +36,10 @@ export default function DashboardAdmin() {
         contarDatosPorCompletar(),
       ]);
       setFaltantes(faltantesData);
+      const [clientes, tramos] = await Promise.all([fetchClientes(true), fetchTramos()]);
+      setClientesSinComision(
+        clientes.filter((c) => tramos.filter((t) => t.clienteId === c.id).length < TRAMOS.length).map((c) => c.nombre)
+      );
       setRendimiento(rendimientoData);
       setMetricas(metricasData);
       setCargando(false);
@@ -64,7 +71,7 @@ export default function DashboardAdmin() {
               <Card title="Cuentas en riesgo" value={metricas.cuentasRiesgo} icon="warning" footer="" iconFooter="" color="red" />
             </div>
 
-            {(faltantes.sinTelefono > 0 || faltantes.sinCorreo > 0 || faltantes.sinCollector > 0) && (
+            {(faltantes.sinTelefono > 0 || faltantes.sinCorreo > 0 || faltantes.sinCollector > 0 || faltantes.sinVencimiento > 0 || clientesSinComision.length > 0) && (
               <section className="bg-white border border-amber-200 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-base font-semibold text-zinc-900">Datos por completar</h2>
@@ -72,10 +79,15 @@ export default function DashboardAdmin() {
                     {faltantes.sinTelefono > 0 && <li>{faltantes.sinTelefono} sin teléfono</li>}
                     {faltantes.sinCorreo > 0 && <li>{faltantes.sinCorreo} sin correo</li>}
                     {faltantes.sinCollector > 0 && <li>{faltantes.sinCollector} sin collector asignado</li>}
+                    {faltantes.sinVencimiento > 0 && <li>{faltantes.sinVencimiento} sin vencimiento (mora «Sin fecha»)</li>}
+                    {clientesSinComision.length > 0 && <li>Sin comisión definida: {clientesSinComision.join(", ")}</li>}
                   </ul>
                 </div>
                 <div className="flex gap-2">
                   <Link href="/dashboard-admin/completar-datos" className="h-10 px-4 inline-flex items-center rounded-lg bg-nora-blue hover:bg-nora-blue-hover text-white text-sm font-semibold">Completar datos</Link>
+                  {clientesSinComision.length > 0 && (
+                    <Link href="/dashboard-admin/clientes" className="h-10 px-4 inline-flex items-center rounded-lg border border-nora-line text-sm font-semibold hover:border-nora-blue">Definir comisión</Link>
+                  )}
                   {faltantes.sinCollector > 0 && (
                     <Link href="/dashboard-admin/cartera" className="h-10 px-4 inline-flex items-center rounded-lg border border-nora-line text-sm font-semibold hover:border-nora-blue">Asignar cuentas</Link>
                   )}

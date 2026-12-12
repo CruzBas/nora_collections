@@ -156,17 +156,19 @@ export async function asignarEnGrupo(ids: string[], collectorId: string | null):
 }
 
 /** Cuántas cuentas no tienen teléfono, correo o collector. */
-export async function contarDatosPorCompletar(): Promise<{ sinTelefono: number; sinCorreo: number; sinCollector: number }> {
+export async function contarDatosPorCompletar(): Promise<{ sinTelefono: number; sinCorreo: number; sinCollector: number; sinVencimiento: number }> {
   const contar = async (columna: string) => {
     const { count } = await supabase
       .from("cuenta_cartera")
       .select("id", { count: "exact", head: true })
       .is(columna, null)
-      .neq("estado", "pagada");
+      .gt("saldo_vencido", 0);
     return count ?? 0;
   };
-  const [sinTelefono, sinCorreo, sinCollector] = await Promise.all([contar("telefono"), contar("correo"), contar("user_id")]);
-  return { sinTelefono, sinCorreo, sinCollector };
+  const [sinTelefono, sinCorreo, sinCollector, sinVencimiento] = await Promise.all([
+    contar("telefono"), contar("correo"), contar("user_id"), contar("vencimiento_pendiente"),
+  ]);
+  return { sinTelefono, sinCorreo, sinCollector, sinVencimiento };
 }
 
 // ---------------------------------------------------------------------------

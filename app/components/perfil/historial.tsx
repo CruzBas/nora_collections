@@ -49,8 +49,8 @@ export default function Historial({ actividades, cambiosEstado, pagos, moneda, n
       id: `p-${p.id}`,
       fecha: p.createdAt,
       icono: "payments",
-      titulo: `Pago de ${formatMonto(p.monto, moneda)}`,
-      detalle: `Fecha de pago: ${formatFecha(p.fechaPago?.slice(0, 10))}`,
+      titulo: `Pago de ${formatMonto(p.monto, p.moneda ?? moneda)}${p.anulado ? " (anulado)" : ""}`,
+      detalle: `Fecha de pago: ${formatFecha(p.fechaPago)}${p.anulado && p.motivoAnulacion ? ` · Motivo: ${p.motivoAnulacion}` : ""}`,
       autor: nombreUsuario(p.userId),
     })),
   ].sort((a, b) => b.fecha.localeCompare(a.fecha));

@@ -7,8 +7,9 @@ import BarraSuperior from "@/app/components/barra-superior";
 import { CuentaCartera } from "@/app/components/types";
 import { fetchCuentasCartera } from "@/lib/appdata";
 import { actualizarCampoCuenta } from "@/lib/gestion";
+import { Factura, actualizarVencimiento, fetchFacturasSinVencimiento } from "@/lib/pagos";
 import { rutaCuenta } from "@/lib/rutas";
-import { formatMonto } from "@/lib/formato";
+import { formatFecha, formatMonto } from "@/lib/formato";
 
 type Campo = "telefono" | "correo" | "cedula";
 type EstadoCelda = { tipo: "guardando" | "ok" | "error"; texto?: string };
@@ -27,13 +28,23 @@ export default function CompletarDatos() {
   const [cargando, setCargando] = useState(true);
   const [celdas, setCeldas] = useState<Record<string, EstadoCelda>>({});
   const [soloIncompletas, setSoloIncompletas] = useState(true);
+  const [sinVencimiento, setSinVencimiento] = useState<Factura[]>([]);
 
   useEffect(() => {
-    fetchCuentasCartera().then((c) => {
+    Promise.all([fetchCuentasCartera(), fetchFacturasSinVencimiento()]).then(([c, f]) => {
       setCuentas(c.sort((a, b) => a.cliente.localeCompare(b.cliente)));
+      setSinVencimiento(f);
       setCargando(false);
     });
   }, []);
+
+  const guardarVencimiento = async (factura: Factura, valor: string) => {
+    if (!valor) return;
+    const clave = `${factura.cuentaId}-vencimiento`;
+    setCeldas((c) => ({ ...c, [clave]: { tipo: "guardando" } }));
+    const { error } = await actualizarVencimiento(factura.id, valor);
+    setCeldas((c) => ({ ...c, [clave]: error ? { tipo: "error", texto: error.message } : { tipo: "ok" } }));
+  };
 
   const guardar = async (cuenta: CuentaCartera, campo: Campo, input: HTMLInputElement) => {
     const anterior = (cuenta[campo] as string | null | undefined) ?? "";
@@ -50,8 +61,10 @@ export default function CompletarDatos() {
     setCeldas((c) => ({ ...c, [clave]: { tipo: "ok" } }));
   };
 
+  const faltaVencimiento = (id: string) => sinVencimiento.filter((f) => f.cuentaId === id);
+  const tocada = (id: string) => ["telefono", "correo", "cedula", "vencimiento"].some((k) => celdas[`${id}-${k}`]);
   const visibles = soloIncompletas
-    ? cuentas.filter((c) => !c.telefono || !c.correo || !c.cedula || celdas[`${c.id}-telefono`] || celdas[`${c.id}-correo`] || celdas[`${c.id}-cedula`])
+    ? cuentas.filter((c) => !c.telefono || !c.correo || !c.cedula || faltaVencimiento(c.id).length > 0 || tocada(c.id))
     : cuentas;
 
   return (
@@ -61,7 +74,7 @@ export default function CompletarDatos() {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-zinc-900">Completar datos</h1>
-            <p className="text-sm text-zinc-600">Cada campo se guarda al salir de él. Los teléfonos de 8 dígitos se guardan con +506.</p>
+            <p className="text-sm text-zinc-600">Cada campo se guarda al salir de él. Los teléfonos de 8 dígitos se guardan con +506. El vencimiento hace que la mora y la comisión se calculen.</p>
           </div>
           <label className="flex items-center gap-2 text-sm text-zinc-700">
             <input type="checkbox" checked={soloIncompletas} onChange={(e) => setSoloIncompletas(e.target.checked)} className="h-4 w-4 accent-nora-blue" />
@@ -75,11 +88,12 @@ export default function CompletarDatos() {
           <p className="text-sm text-zinc-600">Todas las cuentas tienen sus datos completos.</p>
         ) : (
           <div className="bg-white border border-nora-line rounded-xl overflow-x-auto">
-            <table className="w-full text-left min-w-[760px]">
+            <table className="w-full text-left min-w-[900px]">
               <thead>
                 <tr className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase border-b border-nora-line">
                   <th className="py-3 px-4">Deudor</th>
                   {COLUMNAS.map((c) => <th key={c.campo} className="py-3 px-4">{c.titulo}</th>)}
+                  <th className="py-3 px-4">Vencimiento</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
@@ -109,6 +123,33 @@ export default function CompletarDatos() {
                         </td>
                       );
                     })}
+                    <td className="py-2 px-4">
+                      {(() => {
+                        const pendientes = faltaVencimiento(cuenta.id);
+                        const estado = celdas[`${cuenta.id}-vencimiento`];
+                        if (pendientes.length === 0) {
+                          return <span className="text-sm text-zinc-600">{cuenta.vencimientoPendiente ? formatFecha(cuenta.vencimientoPendiente) : "—"}</span>;
+                        }
+                        if (pendientes.length > 1) {
+                          return <Link href={rutaCuenta(pathname, cuenta.id)} className="text-sm text-nora-blue hover:underline">{pendientes.length} facturas sin vencimiento</Link>;
+                        }
+                        return (
+                          <>
+                            <input
+                              type="date"
+                              aria-label={`Vencimiento de ${cuenta.cliente}`}
+                              onBlur={(e) => guardarVencimiento(pendientes[0], e.currentTarget.value)}
+                              className={`w-full h-10 px-3 border rounded-lg text-sm outline-none focus:border-nora-blue ${estado?.tipo === "error" ? "border-red-400" : "border-nora-line"}`}
+                            />
+                            {estado && (
+                              <p role={estado.tipo === "error" ? "alert" : "status"} className={`text-[11px] mt-1 ${estado.tipo === "error" ? "text-red-600" : estado.tipo === "ok" ? "text-emerald-700" : "text-zinc-500"}`}>
+                                {estado.tipo === "guardando" ? "Guardando..." : estado.tipo === "ok" ? "Guardado" : `No se guardó: ${estado.texto}`}
+                              </p>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </td>
                   </tr>
                 ))}
               </tbody>

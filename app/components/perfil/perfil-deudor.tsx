@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import BarraSuperior from "@/app/components/barra-superior";
-import ModalHistorialPagos from "@/app/components/modal-historial-pagos";
 import { CuentaCartera, EstadoCuenta, HistorialPago, Perfil } from "@/app/components/types";
 import { fetchEstados, fetchHistorialPorCuenta, fetchMiPerfil, fetchTodosLosPerfiles } from "@/lib/appdata";
 import {
@@ -13,6 +12,7 @@ import {
   fetchPlantillas, fetchPromesas, fetchResultadosRapidos,
 } from "@/lib/gestion";
 import { formatFecha, formatFechaHora, formatMonto } from "@/lib/formato";
+import { Factura, fetchFacturas, textoMora } from "@/lib/pagos";
 import { baseStaff, rutaCuenta } from "@/lib/rutas";
 import ResultadoRapidoPanel from "./resultado-rapido";
 import FormularioGestion from "./formulario-gestion";
@@ -20,12 +20,16 @@ import Contacto from "./contacto";
 import Comentarios from "./comentarios";
 import Documentos from "./documentos";
 import Historial from "./historial";
+import FacturasCuenta from "./facturas";
+import PagosCuenta from "./pagos-cuenta";
+import ModalPago from "./modal-pago";
 
 interface Datos {
   cuenta: CuentaCartera | null;
   actividades: Actividad[];
   cambios: CambioEstado[];
   pagos: HistorialPago[];
+  facturas: Factura[];
   documentos: Documento[];
   promesas: Promesa[];
   estados: EstadoCuenta[];
@@ -59,9 +63,9 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
         fetchCuenta(cuentaId), fetchActividades(cuentaId), fetchHistorialEstados(cuentaId),
         fetchHistorialPorCuenta(cuentaId), fetchDocumentos(cuentaId), fetchPromesas(cuentaId),
         fetchEstados(true), fetchResultadosRapidos(), fetchPlantillas(), fetchTodosLosPerfiles(),
-        fetchMiPerfil(), fetchColaDelDia(),
-      ]).then(([cuenta, actividades, cambios, pagos, documentos, promesas, estados, resultados, plantillas, perfiles, yo, cola]) =>
-        setDatos({ cuenta, actividades, cambios, pagos, documentos, promesas, estados, resultados, plantillas, perfiles, yo, cola })
+        fetchMiPerfil(), fetchColaDelDia(), fetchFacturas(cuentaId),
+      ]).then(([cuenta, actividades, cambios, pagos, documentos, promesas, estados, resultados, plantillas, perfiles, yo, cola, facturas]) =>
+        setDatos({ cuenta, actividades, cambios, pagos, facturas, documentos, promesas, estados, resultados, plantillas, perfiles, yo, cola })
       ),
     [cuentaId]
   );
@@ -82,11 +86,12 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
     [datos?.perfiles]
   );
 
+  // Solo pagos no anulados cuentan para último pago y recuperado.
   const resumen = useMemo(() => {
-    const pagos = [...(datos?.pagos ?? [])].sort((a, b) => (b.fechaPago ?? "").localeCompare(a.fechaPago ?? ""));
+    const pagos = (datos?.pagos ?? []).filter((p) => !p.anulado).sort((a, b) => b.fechaPago.localeCompare(a.fechaPago));
     return {
       ultimoPago: pagos[0] ?? null,
-      recuperado: pagos.reduce((t, p) => t + Number(p.monto || 0), 0),
+      recuperado: pagos.reduce((t, p) => t + p.monto, 0),
     };
   }, [datos?.pagos]);
 
@@ -148,11 +153,11 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
         </div>
 
         <section className="bg-nora-surface rounded-xl p-5 grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Resumen">
-          <Dato titulo="Debe" valor={formatMonto(cuenta.saldoVencido, cuenta.moneda)} />
+          <Dato titulo="Debe" valor={formatMonto(cuenta.saldoVencido, cuenta.moneda)} detalle={`Mora: ${textoMora(cuenta.vencimientoPendiente)}`} />
           <Dato
             titulo="Último pago"
             valor={resumen.ultimoPago ? formatMonto(resumen.ultimoPago.monto, cuenta.moneda) : "Sin pagos"}
-            detalle={resumen.ultimoPago ? formatFecha(resumen.ultimoPago.fechaPago?.slice(0, 10)) : undefined}
+            detalle={resumen.ultimoPago ? formatFecha(resumen.ultimoPago.fechaPago) : undefined}
           />
           <Dato
             titulo="Última gestión"
@@ -196,6 +201,9 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
             <Comentarios cuentaId={cuenta.id} comentarios={comentarios} nombreUsuario={nombreUsuario} esAdmin={esAdmin} onCambio={cargar} />
             <Documentos cuentaId={cuenta.id} documentos={datos.documentos} nombreUsuario={nombreUsuario} onCambio={cargar} />
           </div>
+          <div className="flex flex-col gap-5">
+            <FacturasCuenta cuentaId={cuenta.id} moneda={cuenta.moneda ?? "CRC"} facturas={datos.facturas} esAdmin={esAdmin} onCambio={cargar} />
+            <PagosCuenta pagos={datos.pagos} esAdmin={esAdmin} nombreUsuario={nombreUsuario} onCambio={cargar} />
           <Historial
             actividades={datos.actividades}
             cambiosEstado={datos.cambios}
@@ -204,13 +212,16 @@ export default function PerfilDeudor({ cuentaId }: { cuentaId: string }) {
             nombreEstado={nombreEstado}
             nombreUsuario={nombreUsuario}
           />
+          </div>
         </div>
       </main>
 
       {mostrarPago && (
-        <ModalHistorialPagos
+        <ModalPago
           cuenta={cuenta}
-          onClose={() => {
+          facturas={datos.facturas}
+          onCerrar={() => setMostrarPago(false)}
+          onRegistrado={() => {
             setMostrarPago(false);
             cargar();
           }}

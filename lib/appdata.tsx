@@ -43,9 +43,9 @@ export function mapCuentaCartera(row: any): CuentaCartera {
         id: row.id,
         cliente: row.cliente,
         telefono: row.telefono ?? null,
-        ultPago: row.ult_pago,
+        ultPago: row.ult_pago ?? null,
         saldoVencido: Number(row.saldo_vencido),
-        diasMora: row.dias_mora,
+        vencimientoPendiente: row.vencimiento_pendiente ?? null,
         estado: row.estado,
         estadoNombre: row.estados_cuenta?.nombre ?? row.estado,
         collectorId: row.user_id,
@@ -120,6 +120,11 @@ function mapHistorialPago(row: any): HistorialPago {
         userId: row.user_id,
         fechaPago: row.fecha_pago,
         monto: Number(row.monto),
+        moneda: row.moneda ?? "CRC",
+        metodo: row.metodo ?? null,
+        referencia: row.referencia ?? null,
+        anulado: row.anulado ?? false,
+        motivoAnulacion: row.motivo_anulacion ?? null,
         facturaUrl: row.factura_url,
         createdAt: row.created_at,
     };
@@ -148,36 +153,6 @@ export async function fetchCuentasCartera(collectorId?: string): Promise<CuentaC
     return (data ?? []).map(mapCuentaCartera);
 }
 
-/** Busca una cuenta de cartera por nombre exacto de cliente. */
-export async function buscarCuentaPorCliente(
-    cliente: string
-): Promise<{ id: string; saldoVencido: number; ultPago: string } | null> {
-    const { data, error } = await supabase
-        .from("cuenta_cartera")
-        .select("id, saldo_vencido, ult_pago")
-        .eq("cliente", cliente)
-        .limit(1);
-
-    if (error || !data || data.length === 0) return null;
-    return {
-        id: data[0].id,
-        saldoVencido: Number(data[0].saldo_vencido),
-        ultPago: data[0].ult_pago,
-    };
-}
-
-/** Estado actual de una cuenta (lo puede cambiar el servidor, p. ej. a «Pagada»). */
-async function fetchEstadoDeCuenta(id: string): Promise<Pick<CuentaCartera, "estado" | "estadoNombre"> | null> {
-    const { data, error } = await supabase
-        .from("cuenta_cartera")
-        .select("estado, estados_cuenta(nombre)")
-        .eq("id", id)
-        .single();
-    if (error || !data) return null;
-    const cuenta = mapCuentaCartera(data);
-    return { estado: cuenta.estado, estadoNombre: cuenta.estadoNombre };
-}
-
 /**
  * Cambia el estado de una cuenta. El historial (quién, cuándo, estado
  * anterior) lo registra la base de datos.
@@ -188,27 +163,6 @@ export async function actualizarEstadoCuenta(
 ): Promise<{ error: Error | null }> {
     const { error } = await supabase.from("cuenta_cartera").update({ estado }).eq("id", id);
     if (error) console.error("Error actualizando estado:", error);
-    return { error };
-}
-
-/** Actualiza campos de una cuenta. */
-export async function actualizarCuenta(
-    id: string,
-    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "estado" | "cliente" | "telefono" | "collectorId">>
-): Promise<{ error: Error | null }> {
-    const payload: Record<string, unknown> = {};
-    if (updates.saldoVencido !== undefined) payload.saldo_vencido = updates.saldoVencido;
-    if (updates.ultPago !== undefined) payload.ult_pago = updates.ultPago;
-    if (updates.diasMora !== undefined) payload.dias_mora = updates.diasMora;
-    if (updates.estado !== undefined) payload.estado = updates.estado;
-    if (updates.cliente !== undefined) payload.cliente = updates.cliente;
-    if (updates.telefono !== undefined) payload.telefono = updates.telefono;
-    if (updates.collectorId !== undefined) {
-        payload.user_id = updates.collectorId?.trim() ? updates.collectorId.trim() : null;
-    }
-
-    const { error } = await supabase.from("cuenta_cartera").update(payload).eq("id", id);
-    if (error) console.error("Error updating cuenta:", error);
     return { error };
 }
 
@@ -347,20 +301,6 @@ export async function fetchAcuerdos(userId: string): Promise<Acuerdo[]> {
     return (data ?? []).map(mapAcuerdo);
 }
 
-/** Busca el acuerdo activo de una persona (por nombre de cliente). */
-export async function buscarAcuerdoPorPersona(
-    persona: string
-): Promise<{ id: string; montoDeuda: number } | null> {
-    const { data, error } = await supabase
-        .from("acuerdos")
-        .select("id, monto_deuda")
-        .eq("persona", persona)
-        .limit(1);
-
-    if (error || !data || data.length === 0) return null;
-    return { id: data[0].id, montoDeuda: Number(data[0].monto_deuda) };
-}
-
 export interface AcuerdoPayload {
     userId: string;
     persona: string;
@@ -412,23 +352,6 @@ export async function eliminarAcuerdo(id: string): Promise<{ error: Error | null
     return { error };
 }
 
-/** Reduce (o liquida) la deuda de un acuerdo tras un pago. */
-async function abonarAAcuerdo(
-    id: string,
-    nuevoSaldo: number,
-    fechaPago: string
-): Promise<{ deleted: boolean }> {
-    if (nuevoSaldo <= 0) {
-        await eliminarAcuerdo(id);
-        return { deleted: true };
-    }
-    await supabase
-        .from("acuerdos")
-        .update({ monto_deuda: nuevoSaldo, fecha_pago: fechaPago })
-        .eq("id", id);
-    return { deleted: false };
-}
-
 // ---------------------------------------------------------------------------
 // historial_pagos
 // ---------------------------------------------------------------------------
@@ -439,21 +362,6 @@ export async function fetchHistorialPorCuenta(cuentaId: string): Promise<Histori
         .from("historial_pagos")
         .select("*")
         .eq("cuenta_id", cuentaId)
-        .order("fecha_pago", { ascending: false });
-
-    if (error) {
-        console.error("Error al obtener historial de pagos:", error);
-        return [];
-    }
-    return (data ?? []).map(mapHistorialPago);
-}
-
-/** Historial de pagos asociado a un acuerdo de pago. */
-export async function fetchHistorialPorAcuerdo(acuerdoId: string): Promise<HistorialPago[]> {
-    const { data, error } = await supabase
-        .from("historial_pagos")
-        .select("*")
-        .eq("acuerdo_id", acuerdoId)
         .order("fecha_pago", { ascending: false });
 
     if (error) {
@@ -508,94 +416,6 @@ export async function abrirArchivo(bucket: "facturas" | "documentos", ruta: stri
     }
     if (ventana) ventana.location.href = data.signedUrl;
     return { error: null };
-}
-
-export interface RegistrarPagoParams {
-    cuenta?: Pick<CuentaCartera, "id" | "cliente" | "saldoVencido"> | null;
-    acuerdo?: Pick<Acuerdo, "id" | "persona" | "montodeuda"> | null;
-    monto: number;
-    fechaPago: string; // yyyy-mm-dd
-    facturaUrl?: string | null;
-}
-
-export interface RegistrarPagoResult {
-    cuentaActualizada?: { id: string; updates: Partial<CuentaCartera> };
-    acuerdoActualizado?: { id: string; updates: (Partial<Acuerdo> & { deleted?: boolean }) };
-}
-
-/**
- * Registra un pago: inserta la fila en historial_pagos y sincroniza el saldo
- * de la cuenta y/o el acuerdo relacionado (resolviendo la contraparte por
- * nombre de cliente/persona cuando el modal solo tiene una de las dos).
- * Devuelve las actualizaciones que el componente debe reflejar en su estado.
- */
-export async function registrarPago(params: RegistrarPagoParams): Promise<RegistrarPagoResult> {
-    const { cuenta, acuerdo, monto, fechaPago, facturaUrl } = params;
-    const result: RegistrarPagoResult = {};
-
-    let targetCuentaId = cuenta?.id ?? null;
-    let targetAcuerdoId = acuerdo?.id ?? null;
-
-    // Caso A: se abrió desde un acuerdo -> buscar la cuenta del mismo cliente
-    if (acuerdo && !targetCuentaId) {
-        const cuentaRelacionada = await buscarCuentaPorCliente(acuerdo.persona);
-        if (cuentaRelacionada) {
-            targetCuentaId = cuentaRelacionada.id;
-            const nuevoSaldoCuenta = Math.max(0, cuentaRelacionada.saldoVencido - monto);
-            await actualizarCuenta(targetCuentaId, { saldoVencido: nuevoSaldoCuenta, ultPago: fechaPago });
-            const estado = await fetchEstadoDeCuenta(targetCuentaId);
-            result.cuentaActualizada = {
-                id: targetCuentaId,
-                updates: { saldoVencido: nuevoSaldoCuenta, ultPago: fechaPago, ...estado },
-            };
-        }
-    }
-
-    // Caso B: se abrió desde una cuenta -> buscar el acuerdo de la misma persona
-    if (cuenta && !targetAcuerdoId) {
-        const acuerdoRelacionado = await buscarAcuerdoPorPersona(cuenta.cliente);
-        if (acuerdoRelacionado) {
-            targetAcuerdoId = acuerdoRelacionado.id;
-            const nuevoSaldoAcuerdo = Math.max(0, acuerdoRelacionado.montoDeuda - monto);
-            const { deleted } = await abonarAAcuerdo(targetAcuerdoId, nuevoSaldoAcuerdo, fechaPago);
-            result.acuerdoActualizado = deleted
-                ? { id: targetAcuerdoId, updates: { deleted: true } }
-                : { id: targetAcuerdoId, updates: { montodeuda: nuevoSaldoAcuerdo, fechaPago } };
-        }
-    }
-
-    // Inserta el pago (queda ligado a ambos si se resolvió la contraparte)
-    const userId = await getCurrentUserId();
-    const { error: insertError } = await supabase.from("historial_pagos").insert([
-        {
-            user_id: userId,
-            cuenta_id: targetCuentaId,
-            acuerdo_id: targetAcuerdoId,
-            monto,
-            fecha_pago: new Date(fechaPago).toISOString(),
-            factura_url: facturaUrl || null,
-        },
-    ]);
-    if (insertError) throw insertError;
-
-    // Actualiza la fuente que abrió el modal
-    if (cuenta) {
-        const nuevoSaldo = Math.max(0, cuenta.saldoVencido - monto);
-        await actualizarCuenta(cuenta.id, { saldoVencido: nuevoSaldo, ultPago: fechaPago });
-        const estado = await fetchEstadoDeCuenta(cuenta.id);
-        result.cuentaActualizada = {
-            id: cuenta.id,
-            updates: { saldoVencido: nuevoSaldo, ultPago: fechaPago, ...estado },
-        };
-    } else if (acuerdo) {
-        const nuevoSaldoDeuda = Math.max(0, acuerdo.montodeuda - monto);
-        const { deleted } = await abonarAAcuerdo(acuerdo.id, nuevoSaldoDeuda, fechaPago);
-        result.acuerdoActualizado = deleted
-            ? { id: acuerdo.id, updates: { deleted: true } }
-            : { id: acuerdo.id, updates: { montodeuda: nuevoSaldoDeuda, fechaPago } };
-    }
-
-    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -795,20 +615,26 @@ function filaCuenta(d: DatosCuenta) {
         telefono: d.telefono,
         correo: d.correo,
         moneda: d.moneda,
-        saldo_vencido: d.saldoVencido,
         user_id: d.collectorId,
         estado: d.estado,
     };
 }
 
-/** Crea una cuenta (solo admin, por RLS). */
-export async function crearCuenta(datos: DatosCuenta): Promise<{ error: Error | null }> {
-    const { error } = await supabase.from("cuenta_cartera").insert(filaCuenta(datos));
-    if (error) console.error("Error creando cuenta:", error);
+/**
+ * Crea cuentas (solo admin, por RLS). El saldo se convierte en su factura de
+ * «saldo inicial»; desde ahí cambia solo con facturas y pagos.
+ */
+export async function crearCuentas(datos: DatosCuenta[]): Promise<{ error: Error | null }> {
+    const { error } = await supabase
+        .from("cuenta_cartera")
+        .insert(datos.map((d) => ({ ...filaCuenta(d), saldo_vencido: d.saldoVencido })));
+    if (error) console.error("Error creando cuentas:", error);
     return { error };
 }
 
-/** Edita los datos de una cuenta (asignar collector solo lo permite el servidor a un admin). */
+export const crearCuenta = (datos: DatosCuenta) => crearCuentas([datos]);
+
+/** Edita los datos de una cuenta (el saldo no: sale de facturas y pagos). */
 export async function editarCuenta(id: string, datos: DatosCuenta): Promise<{ error: Error | null }> {
     const { error } = await supabase.from("cuenta_cartera").update(filaCuenta(datos)).eq("id", id);
     if (error) console.error("Error editando cuenta:", error);

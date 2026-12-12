@@ -2,7 +2,8 @@
 import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchCuentasCartera, fetchTareasPendientes, fetchHistorialPorUsuario } from "@/lib/appdata"
-import { formatColones } from "@/lib/formato";
+import { formatColones, hoyCR } from "@/lib/formato";
+import { diasMora } from "@/lib/pagos";
 import { CuentaCartera, Tarea, HistorialPago, ESTADO_RIESGO } from "./types"
 import { useRouter } from "next/navigation";
 
@@ -17,10 +18,11 @@ export default function TarjetasMetricas() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [historialPago, setHistorialPago] = useState<HistorialPago[]>([]);
-  const totalPagosRealizados = historialPago.reduce(
-    (total, pago) => total + pago.monto,
-    0
-  );
+  // Pagos no anulados del mes en curso.
+  const mesActual = hoyCR().slice(0, 7);
+  const totalPagosRealizados = historialPago
+    .filter((pago) => !pago.anulado && pago.fechaPago.startsWith(mesActual))
+    .reduce((total, pago) => total + pago.monto, 0);
 
   //fetch pagos del historial
   const fetchPagos = async (userId: string) => {
@@ -53,7 +55,7 @@ export default function TarjetasMetricas() {
   }, [router]);
 
   const riesgoCritico = cuentas.filter((cuenta) => cuenta.estado === ESTADO_RIESGO).length;
-  const cuentasMoraMas60 = cuentas.filter((c) => Number(c.diasMora) > 60).length;
+  const cuentasMoraMas60 = cuentas.filter((c) => (diasMora(c.vencimientoPendiente) ?? 0) > 60).length;
 
   return (
     <section className="grid grid-cols-1 md:grid-cols-3 gap-6">

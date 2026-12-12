@@ -9,6 +9,7 @@ import { fetchCollectors, fetchCuentasCartera, fetchEstados } from "@/lib/appdat
 import { actualizarEstadoEnGrupo, asignarEnGrupo } from "@/lib/gestion";
 import { formatFecha, formatMonto } from "@/lib/formato";
 import { rutaCuenta } from "@/lib/rutas";
+import { diasMora, textoMora } from "@/lib/pagos";
 
 interface Props {
   esAdmin: boolean;
@@ -21,6 +22,16 @@ interface Props {
 type Aviso = { tipo: "ok" | "error"; texto: string };
 
 const ACTIVAS = "__activas";
+
+// Filtros de mora por tramo; «Sin fecha» cuando no hay vencimiento.
+const FILTROS_MORA: { clave: string; nombre: string; cumple: (d: number | null) => boolean }[] = [
+  { clave: "sin_fecha", nombre: "Mora: sin fecha", cumple: (d) => d === null },
+  { clave: "al_dia", nombre: "Mora: al día", cumple: (d) => d === 0 },
+  { clave: "1_30", nombre: "Mora: 1 a 30 días", cumple: (d) => d !== null && d >= 1 && d <= 30 },
+  { clave: "31_60", nombre: "Mora: 31 a 60 días", cumple: (d) => d !== null && d >= 31 && d <= 60 },
+  { clave: "61_90", nombre: "Mora: 61 a 90 días", cumple: (d) => d !== null && d >= 61 && d <= 90 },
+  { clave: "mas_90", nombre: "Mora: más de 90 días", cumple: (d) => d !== null && d > 90 },
+];
 const SIN_ASIGNAR = "__sin_asignar";
 
 // Totales por moneda: nunca se suman monedas distintas.
@@ -39,6 +50,7 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
   const [collectors, setCollectors] = useState<Perfil[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [filtroCliente, setFiltroCliente] = useState("");
+  const [filtroMora, setFiltroMora] = useState("");
   const [cargando, setCargando] = useState(true);
   const [texto, setTexto] = useState("");
   const [filtroEstado, setFiltroEstado] = useState(ACTIVAS);
@@ -72,11 +84,12 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
     return cuentas.filter((c) => {
       if (filtroEstado === ACTIVAS ? c.estado === "pagada" : filtroEstado && c.estado !== filtroEstado) return false;
       if (filtroCliente && c.clienteId !== filtroCliente) return false;
+      if (filtroMora && !FILTROS_MORA.find((f) => f.clave === filtroMora)?.cumple(diasMora(c.vencimientoPendiente))) return false;
       if (filtroCollector === SIN_ASIGNAR ? c.collectorId : filtroCollector && c.collectorId !== filtroCollector) return false;
       if (q && ![c.cliente, c.cedula, c.telefono, c.correo].some((v) => v?.toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [cuentas, texto, filtroEstado, filtroCollector, filtroCliente]);
+  }, [cuentas, texto, filtroEstado, filtroCollector, filtroCliente, filtroMora]);
 
   const todasMarcadas = visibles.length > 0 && visibles.every((c) => seleccion.has(c.id));
   const alternarTodas = () =>
@@ -120,9 +133,9 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
 
   const exportarCSV = () => {
     const celda = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const encabezados = ["Deudor", "Cliente", "Cédula", "Teléfono", "Correo", "Moneda", "Saldo", "Estado", "Próximo seguimiento", "Collector"];
+    const encabezados = ["Deudor", "Cliente", "Cédula", "Teléfono", "Correo", "Moneda", "Saldo", "Mora", "Último pago", "Estado", "Próximo seguimiento", "Collector"];
     const filas = visibles.map((c) =>
-      [c.cliente, c.clienteNombre, c.cedula, c.telefono, c.correo, c.moneda, c.saldoVencido, c.estadoNombre, c.proximoSeguimiento,
+      [c.cliente, c.clienteNombre, c.cedula, c.telefono, c.correo, c.moneda, c.saldoVencido, textoMora(c.vencimientoPendiente), c.ultPago ?? "Sin pagos", c.estadoNombre, c.proximoSeguimiento,
         c.collectorId ? nombreCollector.get(c.collectorId) : "Sin asignar"].map(celda).join(",")
     );
     const blob = new Blob(["\uFEFF" + [encabezados.join(","), ...filas].join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -154,6 +167,10 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
           <option value={ACTIVAS}>Cartera activa</option>
           <option value="">Todos los estados</option>
           {estados.map((e) => <option key={e.clave} value={e.clave}>{e.nombre}</option>)}
+        </select>
+        <select value={filtroMora} onChange={(e) => setFiltroMora(e.target.value)} aria-label="Filtrar por mora" className={control}>
+          <option value="">Cualquier mora</option>
+          {FILTROS_MORA.map((f) => <option key={f.clave} value={f.clave}>{f.nombre}</option>)}
         </select>
         {clientes.length > 1 && (
           <select value={filtroCliente} onChange={(e) => setFiltroCliente(e.target.value)} aria-label="Filtrar por cliente" className={control}>
@@ -243,6 +260,7 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
                 </th>
                 <th className="py-3 px-4">Deudor</th>
                 <th className="py-3 px-4">Saldo</th>
+                <th className="py-3 px-4">Mora</th>
                 <th className="py-3 px-4">Estado</th>
                 <th className="py-3 px-4">Seguimiento</th>
                 <th className="py-3 px-4">Collector</th>
@@ -251,7 +269,7 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
             </thead>
             <tbody className="divide-y divide-zinc-100">
               {visibles.length === 0 ? (
-                <tr><td colSpan={7} className="py-8 text-center text-sm text-zinc-500">No hay cuentas con estos filtros.</td></tr>
+                <tr><td colSpan={8} className="py-8 text-center text-sm text-zinc-500">No hay cuentas con estos filtros.</td></tr>
               ) : (
                 visibles.map((c) => (
                   <tr key={c.id} className={seleccion.has(c.id) ? "bg-blue-50/40" : ""}>
@@ -263,6 +281,7 @@ export default function CarteraVista({ esAdmin, onEditar, version = 0 }: Props) 
                       <p className="text-xs text-zinc-500">{[clientes.length > 1 ? c.clienteNombre : null, c.telefono || "Sin teléfono"].filter(Boolean).join(" · ")}</p>
                     </td>
                     <td className="py-3 px-4 text-sm font-semibold text-zinc-900 whitespace-nowrap">{formatMonto(c.saldoVencido, c.moneda)}</td>
+                    <td className={`py-3 px-4 text-sm whitespace-nowrap ${c.vencimientoPendiente ? "text-zinc-700" : "text-zinc-400"}`}>{c.saldoVencido > 0 ? textoMora(c.vencimientoPendiente) : "—"}</td>
                     <td className="py-3 px-4">
                       <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-700">{c.estadoNombre}</span>
                     </td>

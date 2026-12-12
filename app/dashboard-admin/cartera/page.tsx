@@ -5,6 +5,7 @@ import BarraSuperior from "@/app/components/barra-superior";
 import BotonEmpezar from "@/app/components/boton-empezar";
 import CarteraVista from "@/app/components/cartera-vista";
 import NuevaCuentaForm from "@/app/components/nueva-cuenta-form";
+import ImportarCSV from "@/app/components/importar-csv";
 import { CuentaCartera, Perfil } from "@/app/components/types";
 import { fetchCollectors } from "@/lib/appdata";
 
@@ -12,6 +13,7 @@ export default function CarteraAdmin() {
   const [collectors, setCollectors] = useState<Perfil[]>([]);
   const [editando, setEditando] = useState<CuentaCartera | null>(null);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
+  const [mostrarCSV, setMostrarCSV] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -36,6 +38,13 @@ export default function CarteraAdmin() {
             <BotonEmpezar />
             <button
               type="button"
+              onClick={() => setMostrarCSV((v) => !v)}
+              className="h-11 px-4 rounded-lg border border-nora-line bg-white text-sm font-semibold hover:border-nora-blue"
+            >
+              Cargar CSV
+            </button>
+            <button
+              type="button"
               onClick={() => { setEditando(null); setMostrarFormulario((v) => !v); }}
               className="h-11 px-4 rounded-lg border border-nora-line bg-white text-sm font-semibold hover:border-nora-blue"
             >
@@ -43,6 +52,8 @@ export default function CarteraAdmin() {
             </button>
           </div>
         </div>
+
+        {mostrarCSV && <ImportarCSV onListo={() => setVersion((v) => v + 1)} onCerrar={() => setMostrarCSV(false)} />}
 
         {(mostrarFormulario || editando) && (
           <NuevaCuentaForm

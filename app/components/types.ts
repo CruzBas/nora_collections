@@ -20,9 +20,9 @@ export interface CuentaCartera {
   id: string;
   cliente: string;
   telefono?: string | null;
-  ultPago: string;
-  saldoVencido: number;
-  diasMora: number;
+  ultPago: string | null;            // último pago no anulado (calculado)
+  saldoVencido: number;              // suma de saldos de facturas (calculado)
+  vencimientoPendiente?: string | null; // vencimiento de la factura más antigua con saldo
   estado: string;        // clave en estados_cuenta
   estadoNombre: string;  // nombre para mostrar
 
@@ -90,7 +90,12 @@ export interface HistorialPago {
   userId: string;
   fechaPago: string;
   monto: number;
-  facturaUrl?: string;
+  moneda: string;
+  metodo: string | null;
+  referencia: string | null;
+  anulado: boolean;
+  motivoAnulacion: string | null;
+  facturaUrl?: string;   // ruta del comprobante en el bucket privado
   createdAt: string;
 }
 

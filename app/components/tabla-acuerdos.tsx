@@ -1,25 +1,18 @@
 'use client'
-import { useState } from "react";
-import { CuentaCartera, Acuerdo } from "@/app/components/types";
+import { Acuerdo } from "@/app/components/types";
 import { formatColones } from "@/lib/formato";
-import ModalHistorialPagos from "./modal-historial-pagos";
 
 interface TablaAcuerdosProps {
     acuerdos: Acuerdo[];
     onEdit: (acuerdo: Acuerdo) => void;
     onDelete: (id: string) => void;
-    onActualizarAcuerdo?: (id: string, updates: Partial<Acuerdo> & { deleted?: boolean }) => void;
-    onActualizarCuenta?: (id: string, updates: Partial<CuentaCartera>) => void;
 }
 
 export default function TablaAcuerdos({
     acuerdos,
     onEdit,
     onDelete,
-    onActualizarAcuerdo,
-    onActualizarCuenta,
 }: TablaAcuerdosProps) {
-    const [acuerdoSeleccionado, setAcuerdoSeleccionado] = useState<Acuerdo | null>(null);
 
     return (
         <>
@@ -35,7 +28,6 @@ export default function TablaAcuerdos({
                 <table className="w-full text-left border-collapse">
                     <thead>
                         <tr className="bg-zinc-50/50 border-b border-nora-line text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
-                            <th className="py-4 px-6">Pagos</th>
                             <th className="py-4 px-6">Nombre</th>
                             <th className="py-4 px-6">Fecha de Vencimiento</th>
                             <th className="py-4 px-6">Monto del Acuerdo</th>
@@ -47,14 +39,6 @@ export default function TablaAcuerdos({
                         {acuerdos.length > 0 ? (
                             acuerdos.map((acuerdo) => (
                                 <tr key={acuerdo.id} className="hover:bg-zinc-50/30 transition-colors">
-                                    <td className="py-4 px-6 text-sm font-semibold text-zinc-900">
-                                        <button
-                                            onClick={() => setAcuerdoSeleccionado(acuerdo)}
-                                            className="text-nora-blue hover:text-nora-blue-hover font-semibold transition-colors cursor-pointer"
-                                        >
-                                            Ver historial de pagos
-                                        </button>
-                                    </td>
                                     <td className="py-4 px-6 text-sm font-semibold text-zinc-900">{acuerdo.persona}</td>
 
 
@@ -102,19 +86,6 @@ export default function TablaAcuerdos({
                 </table>
             </div>
         </section>
-        {acuerdoSeleccionado && (
-            <ModalHistorialPagos
-                acuerdo={acuerdoSeleccionado}
-                onClose={() => setAcuerdoSeleccionado(null)}
-                onActualizarAcuerdo={(id, updates) => {
-                    setAcuerdoSeleccionado((prev) =>
-                        prev && prev.id === id ? { ...prev, ...updates } : prev
-                    );
-                    onActualizarAcuerdo?.(id, updates);
-                }}
-                onActualizarCuenta={onActualizarCuenta}
-            />
-        )}
         </>
     )
 }
