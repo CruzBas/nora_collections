@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { fetchMiPerfil } from "@/lib/appdata";
 import { Rol } from "@/app/components/types";
+import { rutaInicio } from "@/lib/rutas";
 
 interface RouteGuardProps {
   rolRequerido: Rol;
@@ -34,8 +35,15 @@ export default function RouteGuard({ rolRequerido, children }: RouteGuardProps) 
       const perfil = await fetchMiPerfil();
       if (cancelado) return;
 
-      if (perfil?.rol !== rolRequerido) {
-        router.replace(perfil?.rol === "admin" ? "/dashboard-admin" : "/dashboard-recolectores");
+      // Usuario desactivado (o sin perfil): se cierra su sesión.
+      if (!perfil || !perfil.activo) {
+        await supabase.auth.signOut({ scope: "local" });
+        router.replace("/?motivo=desactivado");
+        return;
+      }
+
+      if (perfil.rol !== rolRequerido) {
+        router.replace(rutaInicio(perfil.rol));
         return;
       }
 

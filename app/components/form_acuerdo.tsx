@@ -11,7 +11,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
         const fetchCuentas = async () => {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) return;
-            setCuentaCartera(await fetchCuentasCartera(user.id));
+            setCuentaCartera(await fetchCuentasCartera());
         };
         fetchCuentas();
     }, []);

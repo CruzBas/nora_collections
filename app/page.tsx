@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { fetchMiPerfil } from "@/lib/appdata";
+import { rutaInicio } from "@/lib/rutas";
 
 // El registro público está deshabilitado: las cuentas solo las crea un
 // admin desde /dashboard-admin/collectors. Esta pantalla es solo login.
@@ -14,8 +15,14 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [avisoPasswordActualizada, setAvisoPasswordActualizada] = useState(false);
+  const [aviso, setAviso] = useState("");
 
   useEffect(() => {
+    const motivo = new URLSearchParams(window.location.search).get("motivo");
+    if (motivo === "inactividad") setAviso("Tu sesión se cerró por inactividad. Vuelve a iniciar sesión.");
+    if (motivo === "desactivado") setErrorMsg("Tu usuario está desactivado. Pide a un administrador que lo active.");
+    if (motivo) window.history.replaceState(null, "", "/");
+
     // Viene de /actualizar-password justo después de definir su contraseña
     if (new URLSearchParams(window.location.search).get("password_actualizada") === "1") {
       setAvisoPasswordActualizada(true);
@@ -38,12 +45,34 @@ export default function Home() {
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      setErrorMsg("Error de autenticación: Verifica tus credenciales.");
+      setErrorMsg(
+        /banned/i.test(error.message)
+          ? "Tu usuario está desactivado. Pide a un administrador que lo active."
+          : "Error de autenticación: Verifica tus credenciales."
+      );
       return;
     }
 
     const perfil = await fetchMiPerfil();
-    router.push(perfil?.rol === "admin" ? "/dashboard-admin" : "/dashboard-recolectores");
+    router.push(rutaInicio(perfil?.rol));
+  };
+
+  // Envía el correo para definir una contraseña nueva.
+  const handleOlvidePassword = async () => {
+    setErrorMsg("");
+    setAviso("");
+    if (!email.trim()) {
+      setErrorMsg("Escribe tu correo y vuelve a tocar «¿Olvidaste tu contraseña?».");
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/actualizar-password`,
+    });
+    if (error) {
+      setErrorMsg("No se pudo enviar el correo. Intenta de nuevo en unos minutos.");
+      return;
+    }
+    setAviso("Si el correo está registrado, te llegará un enlace para definir una contraseña nueva.");
   };
 
   return (
@@ -68,8 +97,13 @@ export default function Home() {
                 Contraseña actualizada. Ya puedes iniciar sesión con tus nuevas credenciales.
               </p>
             )}
+            {aviso && (
+              <p role="status" className="text-xs text-nora-blue mt-3 font-medium tracking-normal bg-blue-50 p-2 rounded border border-blue-200">
+                {aviso}
+              </p>
+            )}
             {errorMsg && (
-              <p className="text-xs text-red-500 mt-3 font-medium tracking-normal bg-red-50 p-2 rounded border border-red-200">
+              <p role="alert" className="text-xs text-red-500 mt-3 font-medium tracking-normal bg-red-50 p-2 rounded border border-red-200">
                 {errorMsg}
               </p>
             )}
@@ -138,6 +172,13 @@ export default function Home() {
             >
               <span>Autenticar Sistema</span>
               <span className="material-symbols-outlined">login</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleOlvidePassword}
+              className="self-center text-xs font-medium text-nora-blue hover:text-nora-blue-hover hover:underline"
+            >
+              ¿Olvidaste tu contraseña?
             </button>
           </form>
         </div>

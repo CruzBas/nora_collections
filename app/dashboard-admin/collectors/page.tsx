@@ -6,7 +6,7 @@ import TablaRendimientoCollectors from "@/app/components/tabla-rendimiento-colle
 import ModalDetalleCollector from "@/app/components/modal-detalle-collector";
 import ModalRegistrarUsuario from "@/app/components/modal-registrar-usuario";
 import { Perfil, RendimientoCollector, Rol } from "@/app/components/types";
-import { fetchRendimientoCollectors, fetchTodosLosPerfiles, actualizarRolUsuario, getCurrentUserId } from "@/lib/appdata";
+import { fetchRendimientoCollectors, fetchTodosLosPerfiles, actualizarRolUsuario, getCurrentUserId, actualizarActivoUsuario, fetchConfiguracion, guardarConfiguracion } from "@/lib/appdata";
 import { formatColones } from "@/lib/formato";
 
 export default function CollectorsAdmin() {
@@ -16,13 +16,17 @@ export default function CollectorsAdmin() {
   const [cargando, setCargando] = useState(true);
   const [collectorDetalle, setCollectorDetalle] = useState<RendimientoCollector | null>(null);
   const [mostrarRegistro, setMostrarRegistro] = useState(false);
+  const [vistaTodas, setVistaTodas] = useState(true);
+  const [mensaje, setMensaje] = useState<{ tipo: "success" | "error"; texto: string } | null>(null);
 
   const cargarDatos = async () => {
-    const [rendimientoData, perfilesData, userId] = await Promise.all([
+    const [rendimientoData, perfilesData, userId, todas] = await Promise.all([
       fetchRendimientoCollectors(),
       fetchTodosLosPerfiles(),
       getCurrentUserId(),
+      fetchConfiguracion<boolean>("collectors_ven_todas", true),
     ]);
+    setVistaTodas(todas);
     setRendimiento(rendimientoData);
     setPerfiles(perfilesData);
     setMiId(userId);
@@ -44,6 +48,31 @@ export default function CollectorsAdmin() {
     }
     // Si alguien pasa a admin o de admin a collector, el reporte de rendimiento cambia
     cargarDatos();
+  };
+
+  const handleActivo = async (p: Perfil) => {
+    const activo = !p.activo;
+    if (!activo && !window.confirm(`¿Desactivar a ${p.nombre || p.email}? Pierde el acceso de inmediato; su historial se conserva.`)) return;
+    setMensaje(null);
+    const { error } = await actualizarActivoUsuario(p.id, activo);
+    if (error) {
+      setMensaje({ tipo: "error", texto: error.message });
+      return;
+    }
+    setMensaje({ tipo: "success", texto: `${p.nombre || p.email} quedó ${activo ? "activo" : "desactivado"}.` });
+    cargarDatos();
+  };
+
+  const handleVistaTodas = async (valor: boolean) => {
+    setMensaje(null);
+    setVistaTodas(valor);
+    const { error } = await guardarConfiguracion("collectors_ven_todas", valor);
+    if (error) {
+      setVistaTodas(!valor);
+      setMensaje({ tipo: "error", texto: `No se pudo guardar el ajuste: ${error.message}` });
+      return;
+    }
+    setMensaje({ tipo: "success", texto: valor ? "Cada collector ve todas las cuentas." : "Cada collector ve solo sus cuentas asignadas." });
   };
 
   // Totales agregados para la tarjeta resumen
@@ -87,14 +116,29 @@ export default function CollectorsAdmin() {
               onVerDetalle={(collector) => setCollectorDetalle(collector)}
             />
 
+            {mensaje && (
+              <p role={mensaje.tipo === "error" ? "alert" : "status"} className={`text-xs font-medium p-3 rounded-lg border ${mensaje.tipo === "success" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200"}`}>
+                {mensaje.texto}
+              </p>
+            )}
+
             {/* Gestión de roles */}
             <section className="bg-white border border-nora-line rounded-xl shadow-sm overflow-hidden">
               <div className="p-6 border-b border-nora-line flex items-center justify-between gap-4">
                 <div>
                   <h3 className="text-base font-semibold text-zinc-900">Usuarios y roles</h3>
                   <p className="text-xs text-zinc-500 mt-1">
-                    Promueve a un collector a administrador, o vuelve a bajarlo a collector.
+                    Cambia roles y activa o desactiva usuarios. Un usuario desactivado pierde el acceso de inmediato.
                   </p>
+                  <label className="mt-3 flex items-center gap-2 text-xs font-medium text-zinc-700">
+                    <input
+                      type="checkbox"
+                      checked={vistaTodas}
+                      onChange={(e) => handleVistaTodas(e.target.checked)}
+                      className="h-4 w-4 accent-nora-blue"
+                    />
+                    Cada collector ve todas las cuentas (si se desmarca, solo las asignadas)
+                  </label>
                 </div>
                 <button
                   onClick={() => setMostrarRegistro(true)}
@@ -110,6 +154,7 @@ export default function CollectorsAdmin() {
                     <tr className="bg-zinc-50/50 border-b border-nora-line text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
                       <th className="py-4 px-6">Usuario</th>
                       <th className="py-4 px-6">Rol</th>
+                      <th className="py-4 px-6">Acceso</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
@@ -128,6 +173,21 @@ export default function CollectorsAdmin() {
                               <option value="collector">Collector</option>
                               <option value="admin">Admin</option>
                             </select>
+                          )}
+                        </td>
+                        <td className="py-3 px-6">
+                          {p.id === miId ? (
+                            <span className="text-xs text-zinc-400">—</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleActivo(p)}
+                              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${p.activo
+                                ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                : "bg-rose-50 text-rose-700 hover:bg-rose-100"}`}
+                            >
+                              {p.activo ? "Activo · Desactivar" : "Desactivado · Activar"}
+                            </button>
                           )}
                         </td>
                       </tr>

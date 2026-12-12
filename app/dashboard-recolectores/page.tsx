@@ -29,7 +29,7 @@ export default function Dashboard() {
   const [busqueda, setBusqueda] = useState("");
 
   const fetchData = async (userId: string) => {
-    setCuentas(await fetchCuentasCartera(userId));
+    setCuentas(await fetchCuentasCartera());
     setTareas(await fetchTareasPendientes(userId));
   };
 

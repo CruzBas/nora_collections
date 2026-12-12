@@ -34,7 +34,7 @@ export default function TarjetasMetricas() {
 
   //fetch cuentas de cartera
   const fetchData = async (userId: string) => {
-    setCuentas(await fetchCuentasCartera(userId));
+    setCuentas(await fetchCuentasCartera());
   };
 
   useEffect(() => {

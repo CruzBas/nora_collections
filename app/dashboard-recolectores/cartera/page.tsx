@@ -24,7 +24,7 @@ export default function Cartera() {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
         const [cuentasData, acuerdosData, estadosData] = await Promise.all([
-            fetchCuentasCartera(user.id),
+            fetchCuentasCartera(),
             fetchAcuerdosData(user.id),
             fetchEstados(),
         ]);

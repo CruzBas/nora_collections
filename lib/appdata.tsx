@@ -85,6 +85,7 @@ function mapPerfil(row: any): Perfil {
         email: row.email,
         nombre: row.nombre,
         rol: row.role,
+        activo: row.activo ?? true,
     };
 }
 
@@ -122,12 +123,14 @@ function mapHistorialPago(row: any): HistorialPago {
 // Columnas de cuenta_cartera más el nombre de su estado (join por FK).
 const CUENTA_SELECT = "*, estados_cuenta(nombre)";
 
-/** Cuentas de cartera asignadas a un usuario (cobrador). */
-export async function fetchCuentasCartera(userId: string): Promise<CuentaCartera[]> {
-    const { data, error } = await supabase
-        .from("cuenta_cartera")
-        .select(CUENTA_SELECT)
-        .eq("user_id", userId);
+/**
+ * Cuentas de cartera que el usuario actual puede ver (lo decide el RLS:
+ * hoy cada collector ve todas). Con `collectorId`, solo las asignadas a él.
+ */
+export async function fetchCuentasCartera(collectorId?: string): Promise<CuentaCartera[]> {
+    let query = supabase.from("cuenta_cartera").select(CUENTA_SELECT).order("saldo_vencido", { ascending: false });
+    if (collectorId) query = query.eq("user_id", collectorId);
+    const { data, error } = await query;
 
     if (error) {
         console.error("Error fetching cuentas:", error);
@@ -465,7 +468,10 @@ export async function fetchHistorialPorUsuario(userId: string): Promise<Historia
     return (data ?? []).map(mapHistorialPago);
 }
 
-/** Sube el comprobante/factura de un pago a Supabase Storage y devuelve su URL pública. */
+/**
+ * Sube el comprobante de un pago al bucket privado `facturas` y devuelve su
+ * ruta. Se abre con abrirArchivo (enlace firmado, solo con sesión).
+ */
 export async function subirFactura(file: File, clienteNombre: string): Promise<string> {
     const fileExt = file.name.split(".").pop();
     const cleanClientName = clienteNombre.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase();
@@ -476,9 +482,23 @@ export async function subirFactura(file: File, clienteNombre: string): Promise<s
         .upload(fileName, file, { cacheControl: "3600", upsert: false });
 
     if (uploadError) throw uploadError;
+    return fileName;
+}
 
-    const { data } = supabase.storage.from("facturas").getPublicUrl(fileName);
-    return data.publicUrl;
+/** Abre un archivo privado en una pestaña nueva con un enlace firmado de 60 s. */
+export async function abrirArchivo(bucket: "facturas" | "documentos", ruta: string): Promise<{ error: Error | null }> {
+    // Pagos antiguos guardaban la URL pública completa: se extrae la ruta.
+    const rutaLimpia = ruta.includes(`/object/public/${bucket}/`)
+        ? ruta.split(`/object/public/${bucket}/`)[1]
+        : ruta;
+    const ventana = window.open("", "_blank");
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(rutaLimpia, 60);
+    if (error || !data) {
+        ventana?.close();
+        return { error: error ?? new Error("No se pudo abrir el archivo.") };
+    }
+    if (ventana) ventana.location.href = data.signedUrl;
+    return { error: null };
 }
 
 export interface RegistrarPagoParams {
@@ -666,6 +686,72 @@ export async function registrarUsuario(
 // ---------------------------------------------------------------------------
 // Cartera — vistas y acciones de admin
 // ---------------------------------------------------------------------------
+
+/**
+ * Activa o desactiva un usuario (requiere rol admin). Pasa por la API del
+ * servidor porque además de profiles.activo bloquea el inicio de sesión.
+ */
+export async function actualizarActivoUsuario(userId: string, activo: boolean): Promise<{ error: Error | null }> {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return { error: new Error("No hay sesión activa.") };
+    const res = await fetch("/api/admin/usuarios", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ userId, activo }),
+    });
+    if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        return { error: new Error(body.error || "No se pudo actualizar el usuario.") };
+    }
+    return { error: null };
+}
+
+/** Valor de configuración (tabla configuracion). */
+export async function fetchConfiguracion<T>(clave: string, porDefecto: T): Promise<T> {
+    const { data, error } = await supabase.from("configuracion").select("valor").eq("clave", clave).maybeSingle();
+    if (error || !data) return porDefecto;
+    return data.valor as T;
+}
+
+/** Cambia un valor de configuración (requiere rol admin). */
+export async function guardarConfiguracion(clave: string, valor: unknown): Promise<{ error: Error | null }> {
+    const { error } = await supabase.from("configuracion").update({ valor }).eq("clave", clave);
+    return { error };
+}
+
+export interface RegistroAuditoria {
+    id: number;
+    tabla: string;
+    registroId: string;
+    accion: string;
+    antes: Record<string, unknown> | null;
+    despues: Record<string, unknown> | null;
+    usuario: string | null;
+    fecha: string;
+}
+
+/** Últimos registros de auditoría (requiere rol admin). */
+export async function fetchAuditoria(limite = 200): Promise<RegistroAuditoria[]> {
+    const { data, error } = await supabase
+        .from("auditoria")
+        .select("*")
+        .order("fecha", { ascending: false })
+        .limit(limite);
+    if (error) {
+        console.error("Error fetching auditoría:", error);
+        return [];
+    }
+    return (data ?? []).map((row) => ({
+        id: row.id,
+        tabla: row.tabla,
+        registroId: row.registro_id,
+        accion: row.accion,
+        antes: row.antes,
+        despues: row.despues,
+        usuario: row.usuario,
+        fecha: row.fecha,
+    }));
+}
 
 /** Todas las cuentas de cartera de todos los collectors (requiere rol admin). */
 export async function fetchTodasCuentas(): Promise<CuentaCartera[]> {

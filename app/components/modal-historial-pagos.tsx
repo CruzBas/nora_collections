@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { CuentaCartera, Acuerdo, HistorialPago } from "@/app/components/types";
-import { fetchHistorialPorCuenta, fetchHistorialPorAcuerdo, subirFactura, registrarPago } from "@/lib/appdata";
+import { fetchHistorialPorCuenta, fetchHistorialPorAcuerdo, subirFactura, registrarPago, abrirArchivo } from "@/lib/appdata";
 import { formatColones } from "@/lib/formato";
 
 interface ModalHistorialPagosProps {
@@ -404,17 +404,16 @@ export default function ModalHistorialPagos({
 
                       {/* Factura action */}
                       {pago.facturaUrl ? (
-                        <a
-                          href={pago.facturaUrl}
-                          target="_blank"
-                          rel="noreferrer"
+                        <button
+                          type="button"
+                          onClick={() => abrirArchivo("facturas", pago.facturaUrl!)}
                           className="flex items-center gap-1 text-[11px] font-semibold text-nora-blue hover:text-nora-blue-hover bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all"
                         >
                           <span className="material-symbols-outlined text-xs">
                             description
                           </span>
                           <span>Ver Factura</span>
-                        </a>
+                        </button>
                       ) : (
                         <span className="text-[10px] font-medium text-zinc-400 italic">
                           Sin comprobante

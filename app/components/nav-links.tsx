@@ -22,15 +22,16 @@ const enlacesPorRol: Record<Rol, EnlaceItem[]> = {
         { nombre: "Cartera", href: "/dashboard-admin/cartera", icono: "wallet" },
         { nombre: "Collectors", href: "/dashboard-admin/collectors", icono: "groups" },
         { nombre: "Estados", href: "/dashboard-admin/estados", icono: "label" },
+        { nombre: "Auditoría", href: "/dashboard-admin/auditoria", icono: "history" },
     ],
 };
-export default function NavLinks({ rol = "collector" }: { rol?: Rol }) {
+export default function NavLinks({ rol = "collector", onNavegar }: { rol?: Rol; onNavegar?: () => void }) {
     const rutaActiva = usePathname();
     const router = useRouter();
     const enlacesPrincipales = enlacesPorRol[rol];
 
     const handleCerrarSesion = async () => {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: "local" });
         router.push("/");
     };
 
@@ -51,6 +52,7 @@ export default function NavLinks({ rol = "collector" }: { rol?: Rol }) {
                         <Link
                             key={enlace.href}
                             href={enlace.href}
+                            onClick={onNavegar}
                             className={`group flex items-center justify-between py-3 px-4 rounded-lg transition-all relative  ${esActivo
                                 ? "bg-nora-surface text-nora-sky font-semibold"
                                 : "text-zinc-300 hover:bg-white/5 hover:text-white font-medium"

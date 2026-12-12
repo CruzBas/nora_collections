@@ -95,6 +95,7 @@ export interface Perfil {
   email: string;
   nombre: string | null;
   rol: Rol;
+  activo: boolean;
 }
 
 // Fila del reporte de rendimiento por collector (ver get_rendimiento_collectors)

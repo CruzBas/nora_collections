@@ -107,3 +107,69 @@ export async function POST(request: Request) {
 
   return Response.json({ id: creado.user.id, email: creado.user.email });
 }
+
+// Activa o desactiva un usuario. Desactivado: profiles.activo = false (el RLS
+// le niega todos los datos al instante, aunque tenga una sesión abierta) y se
+// bloquea su inicio de sesión en Supabase Auth. Su historial no se borra.
+export async function PATCH(request: Request) {
+  if (!serviceRoleKey) {
+    return Response.json({ error: "Falta configurar SUPABASE_SERVICE_ROLE_KEY en el servidor." }, { status: 500 });
+  }
+
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!token) return Response.json({ error: "No autenticado." }, { status: 401 });
+
+  const clienteVerificador = createClient(supabaseUrl, supabaseAnonKey);
+  const { data: { user: llamante }, error: authError } = await clienteVerificador.auth.getUser(token);
+  if (authError || !llamante) {
+    return Response.json({ error: "Sesión inválida o expirada." }, { status: 401 });
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  const { data: perfilLlamante } = await admin
+    .from("profiles")
+    .select("role, activo")
+    .eq("id", llamante.id)
+    .single();
+  if (perfilLlamante?.role !== "admin" || !perfilLlamante.activo) {
+    return Response.json({ error: "Solo un administrador puede activar o desactivar usuarios." }, { status: 403 });
+  }
+
+  let body: { userId?: string; activo?: boolean };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Cuerpo de la petición inválido." }, { status: 400 });
+  }
+  const { userId, activo } = body;
+  if (!userId || typeof activo !== "boolean") {
+    return Response.json({ error: "userId y activo son obligatorios." }, { status: 400 });
+  }
+  if (userId === llamante.id) {
+    return Response.json({ error: "No puedes desactivar tu propio usuario." }, { status: 400 });
+  }
+
+  // Primero el bloqueo de inicio de sesión; si falla, no se toca el perfil.
+  const { error: banError } = await admin.auth.admin.updateUserById(userId, {
+    ban_duration: activo ? "none" : "876000h",
+  });
+  if (banError) {
+    return Response.json({ error: banError.message }, { status: 400 });
+  }
+
+  // El perfil se actualiza con la sesión del admin (el RLS se lo permite) para
+  // que la auditoría registre quién hizo el cambio.
+  const comoLlamante = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { error: updateError } = await comoLlamante.from("profiles").update({ activo }).eq("id", userId);
+  if (updateError) {
+    return Response.json({ error: updateError.message }, { status: 400 });
+  }
+
+  return Response.json({ id: userId, activo });
+}
