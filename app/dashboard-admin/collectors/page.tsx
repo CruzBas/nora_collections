@@ -53,11 +53,11 @@ export default function CollectorsAdmin() {
 
 
   return (
-    <div className="flex flex-col flex-1 min-h-screen bg-slate-50/50 text-zinc-800 pb-12 select-none">
+    <div className="flex flex-col flex-1 min-h-screen bg-nora-bg text-zinc-800 pb-12 select-none">
       <BarraSuperior pantalla="Collectors" />
       <main className="p-8 flex flex-col flex-1 gap-6">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900">Collectors</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900">Collectors</h1>
           <h3 className="text-md text-zinc-900">
             Rendimiento, roles, clientes y facturas de cada collector.
           </h3>
@@ -68,17 +68,17 @@ export default function CollectorsAdmin() {
         ) : (
           <>
             <div className="flex flex-row flex-wrap gap-4">
-              <div className="bg-white border-t-[3px] border-t-blue-600 border-x border-b border-zinc-200/80 rounded-xl p-5 flex flex-col gap-1 w-[240px]">
-                <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Monto en cartera</span>
-                <span className="text-2xl font-extrabold text-zinc-950">{formatColones(totalCartera)}</span>
+              <div className="bg-white border-t-[3px] border-t-nora-blue border-x border-b border-nora-line rounded-xl p-5 flex flex-col gap-1 w-[240px]">
+                <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Monto en cartera</span>
+                <span className="text-2xl font-semibold text-zinc-950">{formatColones(totalCartera)}</span>
               </div>
-              <div className="bg-white border-t-[3px] border-t-emerald-500 border-x border-b border-zinc-200/80 rounded-xl p-5 flex flex-col gap-1 w-[240px]">
-                <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Monto recuperado</span>
-                <span className="text-2xl font-extrabold text-zinc-950">{formatColones(totalRecuperado)}</span>
+              <div className="bg-white border-t-[3px] border-t-emerald-500 border-x border-b border-nora-line rounded-xl p-5 flex flex-col gap-1 w-[240px]">
+                <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Monto recuperado</span>
+                <span className="text-2xl font-semibold text-zinc-950">{formatColones(totalRecuperado)}</span>
               </div>
-              <div className="bg-white border-t-[3px] border-t-rose-500 border-x border-b border-zinc-200/80 rounded-xl p-5 flex flex-col gap-1 w-[240px]">
-                <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Cuentas en riesgo</span>
-                <span className="text-2xl font-extrabold text-zinc-950">{totalRiesgo}</span>
+              <div className="bg-white border-t-[3px] border-t-rose-500 border-x border-b border-nora-line rounded-xl p-5 flex flex-col gap-1 w-[240px]">
+                <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Cuentas en riesgo</span>
+                <span className="text-2xl font-semibold text-zinc-950">{totalRiesgo}</span>
               </div>
             </div>
 
@@ -88,17 +88,17 @@ export default function CollectorsAdmin() {
             />
 
             {/* Gestión de roles */}
-            <section className="bg-white border border-zinc-200/80 rounded-xl shadow-sm overflow-hidden">
-              <div className="p-6 border-b border-zinc-200 flex items-center justify-between gap-4">
+            <section className="bg-white border border-nora-line rounded-xl shadow-sm overflow-hidden">
+              <div className="p-6 border-b border-nora-line flex items-center justify-between gap-4">
                 <div>
-                  <h3 className="text-base font-bold text-zinc-900">Usuarios y roles</h3>
+                  <h3 className="text-base font-semibold text-zinc-900">Usuarios y roles</h3>
                   <p className="text-xs text-zinc-500 mt-1">
                     Promueve a un collector a administrador, o vuelve a bajarlo a collector.
                   </p>
                 </div>
                 <button
                   onClick={() => setMostrarRegistro(true)}
-                  className="flex items-center gap-2 h-10 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wide transition-colors whitespace-nowrap"
+                  className="flex items-center gap-2 h-10 px-4 rounded-lg bg-nora-blue hover:bg-nora-blue-hover text-white text-xs font-semibold uppercase tracking-wide transition-colors whitespace-nowrap"
                 >
                   <span className="material-symbols-outlined text-base">person_add</span>
                   Registrar usuario
@@ -107,7 +107,7 @@ export default function CollectorsAdmin() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-zinc-50/50 border-b border-zinc-200 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                    <tr className="bg-zinc-50/50 border-b border-nora-line text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
                       <th className="py-4 px-6">Usuario</th>
                       <th className="py-4 px-6">Rol</th>
                     </tr>
@@ -118,12 +118,12 @@ export default function CollectorsAdmin() {
                         <td className="py-3 px-6 text-sm font-semibold text-zinc-800">{p.nombre || p.email}</td>
                         <td className="py-3 px-6">
                           {p.id === miId ? (
-                            <span className="text-xs font-bold text-zinc-400 uppercase">{p.rol} (tú)</span>
+                            <span className="text-xs font-semibold text-zinc-400 uppercase">{p.rol} (tú)</span>
                           ) : (
                             <select
                               value={p.rol}
                               onChange={(e) => handleCambiarRol(p.id, e.target.value as Rol)}
-                              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="rounded-lg border border-nora-line bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 focus:outline-none focus:ring-2 focus:ring-nora-blue"
                             >
                               <option value="collector">Collector</option>
                               <option value="admin">Admin</option>

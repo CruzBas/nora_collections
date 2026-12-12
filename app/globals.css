@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
+/* Identidad NÖRA (misma que noratechgroup.com). */
 :root {
-  --background: #ffffff;
+  --background: #fbfaf7;
   --foreground: #18181b;
 }
 
@@ -12,8 +13,22 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  --color-nora-navy: #0b1424; /* menú y encabezados */
+  --color-nora-surface: #1b2a40; /* tarjeta principal */
+  --color-nora-blue: #2862b9; /* botones y enlaces */
+  --color-nora-blue-hover: #1f52a0;
+  --color-nora-sky: #8db2ec; /* azul sobre fondo oscuro */
+  --color-nora-bg: #fbfaf7; /* fondo general */
+  --color-nora-line: #dde2e8; /* líneas y bordes */
+
+  /* 6 px en botones y campos (rounded-lg), 10 px en tarjetas (rounded-xl). */
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), sans-serif;
 }

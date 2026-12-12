@@ -49,7 +49,7 @@ export default function RouteGuard({ rolRequerido, children }: RouteGuardProps) 
 
   if (cargando) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-slate-50 text-sm font-medium text-zinc-400">
+      <div className="flex h-screen w-full items-center justify-center bg-nora-bg text-sm font-medium text-zinc-400">
         Verificando acceso...
       </div>
     );

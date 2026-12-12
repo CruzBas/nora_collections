@@ -23,10 +23,10 @@ export default function TablaAcuerdos({
 
     return (
         <>
-        <section className="bg-white border border-zinc-200/80 rounded-xl shadow-sm lg:col-span-2 overflow-hidden">
+        <section className="bg-white border border-nora-line rounded-xl shadow-sm lg:col-span-2 overflow-hidden">
             {/* Encabezado de la sección con enlace a vista completa */}
-            <div className="p-6 border-b border-zinc-200 flex items-center justify-between">
-                <h3 className="text-base font-bold text-zinc-900">Cartera Prioritaria</h3>
+            <div className="p-6 border-b border-nora-line flex items-center justify-between">
+                <h3 className="text-base font-semibold text-zinc-900">Cartera Prioritaria</h3>
 
             </div>
 
@@ -34,7 +34,7 @@ export default function TablaAcuerdos({
             <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                     <thead>
-                        <tr className="bg-zinc-50/50 border-b border-zinc-200 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+                        <tr className="bg-zinc-50/50 border-b border-nora-line text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
                             <th className="py-4 px-6">Pagos</th>
                             <th className="py-4 px-6">Nombre</th>
                             <th className="py-4 px-6">Fecha de Vencimiento</th>
@@ -50,7 +50,7 @@ export default function TablaAcuerdos({
                                     <td className="py-4 px-6 text-sm font-semibold text-zinc-900">
                                         <button
                                             onClick={() => setAcuerdoSeleccionado(acuerdo)}
-                                            className="text-blue-600 hover:text-blue-800 font-bold transition-colors cursor-pointer"
+                                            className="text-nora-blue hover:text-nora-blue-hover font-semibold transition-colors cursor-pointer"
                                         >
                                             Ver historial de pagos
                                         </button>
@@ -80,7 +80,7 @@ export default function TablaAcuerdos({
 
                                     <td className="py-4 px-6 text-center">
                                         <div className="flex justify-center gap-2">
-                                            <button onClick={() => onEdit(acuerdo)} className="text-blue-600 hover:text-blue-800 transition-colors" title="Editar">
+                                            <button onClick={() => onEdit(acuerdo)} className="text-nora-blue hover:text-nora-blue-hover transition-colors" title="Editar">
                                                 <span className="material-symbols-outlined text-[20px]">edit</span>
                                             </button>
                                             <button onClick={() => onDelete(acuerdo.id)} className="text-red-600 hover:text-red-800 transition-colors" title="Eliminar">

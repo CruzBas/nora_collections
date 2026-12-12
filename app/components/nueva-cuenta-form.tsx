@@ -122,10 +122,10 @@ export default function NuevaCuentaForm({
   };
 
   return (
-    <section className="bg-white border border-zinc-200/80 rounded-xl shadow-sm p-6 flex flex-col gap-4 w-full lg:w-[360px]">
+    <section className="bg-white border border-nora-line rounded-xl shadow-sm p-6 flex flex-col gap-4 w-full lg:w-[360px]">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-zinc-900">
+          <h3 className="text-base font-semibold text-zinc-900">
             {cuentaParaEditar ? "Editar cuenta" : "Nueva cuenta de cartera"}
           </h3>
           <p className="text-xs text-zinc-500 mt-0.5">
@@ -138,7 +138,7 @@ export default function NuevaCuentaForm({
           <button
             type="button"
             onClick={handleCancelar}
-            className="text-xs font-semibold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition-colors"
+            className="text-xs font-semibold text-nora-blue hover:text-nora-blue-hover bg-blue-50 hover:bg-blue-100 px-2.5 py-1 rounded-md transition-colors"
           >
             + Nueva cuenta
           </button>
@@ -158,33 +158,33 @@ export default function NuevaCuentaForm({
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Cliente</label>
+          <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Cliente</label>
           <input
             type="text"
             value={cliente}
             onChange={(e) => setCliente(e.target.value)}
             placeholder="Nombre del cliente"
-            className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+            className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Teléfono (opcional)</label>
+          <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Teléfono (opcional)</label>
           <input
             type="tel"
             value={telefono}
             onChange={(e) => setTelefono(e.target.value)}
             placeholder="Ej. +52 55 1234 5678"
-            className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+            className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Asignar a collector (opcional)</label>
+          <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Asignar a collector (opcional)</label>
           <select
             value={collectorId}
             onChange={(e) => setCollectorId(e.target.value)}
-            className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+            className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
           >
             <option value="">Sin asignar (guardar en cartera)</option>
             {collectors.map((c) => (
@@ -195,34 +195,34 @@ export default function NuevaCuentaForm({
 
         <div className="flex flex-row gap-2">
           <div className="flex flex-col gap-1.5 flex-1">
-            <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Saldo vencido</label>
+            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Saldo vencido</label>
             <input
               type="number"
               value={saldoVencido}
               onChange={(e) => setSaldoVencido(e.target.value ? Number(e.target.value) : '')}
               placeholder="0"
-              className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+              className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
             />
           </div>
           <div className="flex flex-col gap-1.5 flex-1">
-            <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Días mora</label>
+            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Días mora</label>
             <input
               type="number"
               value={diasMora}
               onChange={(e) => setDiasMora(e.target.value ? Number(e.target.value) : '')}
               placeholder="0"
-              className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+              className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
             />
           </div>
         </div>
 
         <div className="flex flex-row gap-2">
           <div className="flex flex-col gap-1.5 flex-1">
-            <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Etapa</label>
+            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Etapa</label>
             <select
               value={etapa}
               onChange={(e) => setEtapa(e.target.value as EtapaCobranza)}
-              className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+              className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
             >
               {etapas.map((et) => (
                 <option key={et} value={et}>{et}</option>
@@ -230,12 +230,12 @@ export default function NuevaCuentaForm({
             </select>
           </div>
           <div className="flex flex-col gap-1.5 flex-1">
-            <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Último pago</label>
+            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Último pago</label>
             <input
               type="date"
               value={ultPago}
               onChange={(e) => setUltPago(e.target.value)}
-              className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+              className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
             />
           </div>
         </div>
@@ -245,7 +245,7 @@ export default function NuevaCuentaForm({
             <button
               type="button"
               onClick={handleCancelar}
-              className="h-11 px-4 rounded-lg border border-zinc-200 hover:bg-zinc-100 text-zinc-700 font-semibold text-sm transition-colors"
+              className="h-11 px-4 rounded-lg border border-nora-line hover:bg-zinc-100 text-zinc-700 font-semibold text-sm transition-colors"
             >
               Cancelar
             </button>
@@ -253,7 +253,7 @@ export default function NuevaCuentaForm({
           <button
             type="submit"
             disabled={guardando}
-            className="flex-1 h-11 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-sm transition-colors"
+            className="flex-1 h-11 rounded-lg bg-nora-blue hover:bg-nora-blue-hover disabled:bg-nora-blue/60 text-white font-semibold text-sm transition-colors"
           >
             {guardando
               ? "Guardando..."

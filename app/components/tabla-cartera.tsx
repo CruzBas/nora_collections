@@ -31,10 +31,10 @@ export default function TablaCartera({
 
   return (
     <>
-    <section className="bg-white border border-zinc-200/80 rounded-xl shadow-sm lg:col-span-2 overflow-hidden">
+    <section className="bg-white border border-nora-line rounded-xl shadow-sm lg:col-span-2 overflow-hidden">
       {/* Encabezado de la sección con enlace a vista completa */}
-      <div className="p-6 border-b border-zinc-200 flex items-center justify-between">
-        <h3 className="text-base font-bold text-zinc-900">Cartera Prioritaria</h3>
+      <div className="p-6 border-b border-nora-line flex items-center justify-between">
+        <h3 className="text-base font-semibold text-zinc-900">Cartera Prioritaria</h3>
 
       </div>
 
@@ -42,7 +42,7 @@ export default function TablaCartera({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-zinc-50/50 border-b border-zinc-200 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+            <tr className="bg-zinc-50/50 border-b border-nora-line text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
               <th className="py-4 px-6">Pagos</th>
               <th className="py-4 px-6">Cliente</th>
               <th className="py-4 px-6">Saldo de deuda</th>
@@ -57,7 +57,7 @@ export default function TablaCartera({
                   <td className="py-4 px-6 text-sm font-semibold text-zinc-900">
                     <button
                       onClick={() => setCuentaSeleccionada(cuenta)}
-                      className="text-blue-600 hover:text-blue-800 font-bold transition-colors cursor-pointer"
+                      className="text-nora-blue hover:text-nora-blue-hover font-semibold transition-colors cursor-pointer"
                     >
                       Ver historial de pagos
                     </button>
@@ -71,7 +71,7 @@ export default function TablaCartera({
                         {cuenta.telefono && (
                           <a
                             href={`tel:${cuenta.telefono}`}
-                            className="text-blue-600 hover:text-blue-800 hover:underline font-semibold"
+                            className="text-nora-blue hover:text-nora-blue-hover hover:underline font-semibold"
                             title="Llamar al cliente"
                           >
                             📞 {cuenta.telefono}
@@ -89,7 +89,7 @@ export default function TablaCartera({
                   {/* Etiqueta de días mora con color según severidad */}
                   <td className="py-4 px-6 text-center">
                     <span
-                      className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                      className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
                         Number(cuenta.saldoVencido) === 0
                           ? "bg-emerald-50 text-emerald-700"
                           : cuenta.diasMora >= 90
@@ -97,7 +97,7 @@ export default function TablaCartera({
                           : cuenta.diasMora >= 60
                           ? "bg-amber-50 text-amber-600"
                           : cuenta.diasMora >= 30
-                          ? "bg-blue-50 text-blue-600"
+                          ? "bg-blue-50 text-nora-blue"
                           : "bg-zinc-100 text-zinc-500"
                       }`}
                     >
@@ -110,7 +110,7 @@ export default function TablaCartera({
                     <select
                       value={cuenta.etapa}
                       onChange={(e) => onCambiarEtapa(cuenta.id, e.target.value as EtapaCobranza)}
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full rounded-lg border border-nora-line bg-white px-3 py-2 text-xs font-semibold text-zinc-700 focus:outline-none focus:ring-2 focus:ring-nora-blue"
                     >
                       {etapas.map((etapa) => (
                         <option key={etapa} value={etapa}>

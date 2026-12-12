@@ -63,15 +63,15 @@ export default function ActualizarPassword() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center font-sans bg-slate-50 p-4 md:p-8 relative">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center font-sans bg-nora-bg p-4 md:p-8 relative">
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:14px_24px] pointer-events-none" />
 
-      <div className="relative z-10 w-full max-w-[440px] bg-white border border-zinc-200/80 shadow-xl shadow-zinc-200/30 rounded-xl overflow-hidden flex flex-col">
-        <div className="h-[3px] w-full bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-500" />
+      <div className="relative z-10 w-full max-w-[440px] bg-white border border-nora-line shadow-xl shadow-zinc-200/30 rounded-xl overflow-hidden flex flex-col">
+        <div className="h-[3px] w-full bg-gradient-to-r from-nora-blue via-nora-sky to-nora-blue" />
 
         <div className="p-8 md:p-10 flex flex-col flex-1">
           <div className="mb-8">
-            <h1 className="text-xl font-bold tracking-tight text-zinc-900">Definir contraseña</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Definir contraseña</h1>
             <p className="text-xs text-zinc-500 mt-1.5 font-medium tracking-normal">
               Elige la contraseña con la que vas a entrar a partir de ahora.
             </p>
@@ -96,10 +96,10 @@ export default function ActualizarPassword() {
               )}
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="password" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                <label htmlFor="password" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                   Nueva contraseña
                 </label>
-                <div className="flex items-center gap-3 border-b border-zinc-200 focus-within:border-blue-500 transition-colors py-2">
+                <div className="flex items-center gap-3 border-b border-nora-line focus-within:border-nora-blue transition-colors py-2">
                   <span className="material-symbols-outlined">lock</span>
                   <input
                     id="password"
@@ -115,10 +115,10 @@ export default function ActualizarPassword() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="confirmar" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                <label htmlFor="confirmar" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                   Confirmar contraseña
                 </label>
-                <div className="flex items-center gap-3 border-b border-zinc-200 focus-within:border-blue-500 transition-colors py-2">
+                <div className="flex items-center gap-3 border-b border-nora-line focus-within:border-nora-blue transition-colors py-2">
                   <span className="material-symbols-outlined">lock</span>
                   <input
                     id="confirmar"
@@ -136,7 +136,7 @@ export default function ActualizarPassword() {
               <button
                 type="submit"
                 disabled={guardando}
-                className="mt-4 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-xs tracking-widest uppercase py-3.5 px-4 rounded transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-blue-600/10"
+                className="mt-4 w-full bg-nora-blue hover:bg-nora-blue-hover disabled:bg-nora-blue/60 text-white font-semibold text-xs tracking-widest uppercase py-3.5 px-4 rounded transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-nora-blue/10"
               >
                 <span>{guardando ? "Guardando..." : "Guardar contraseña"}</span>
               </button>

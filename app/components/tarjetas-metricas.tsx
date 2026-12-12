@@ -62,13 +62,13 @@ export default function TarjetasMetricas() {
   return (
     <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
       {/* Tarjeta: Monto Recuperado del Mes */}
-      <div className="bg-white border-t-[3px] border-t-emerald-500 border-x border-b border-zinc-200/80 rounded-xl p-6 shadow-sm flex flex-col justify-between h-44 relative">
+      <div className="bg-white border-t-[3px] border-t-emerald-500 border-x border-b border-nora-line rounded-xl p-6 shadow-sm flex flex-col justify-between h-44 relative">
         <div className="flex items-start justify-between">
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
+            <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
               Monto Recuperado (Mes)
             </span>
-            <span className="text-3xl font-extrabold text-zinc-950 mt-2">{formatColones(totalPagosRealizados)}</span>
+            <span className="text-3xl font-semibold text-zinc-950 mt-2">{formatColones(totalPagosRealizados)}</span>
           </div>
           {/* Ícono de tendencia al alza */}
           <span className="p-2 bg-emerald-50 text-emerald-500 rounded-lg">
@@ -92,19 +92,19 @@ export default function TarjetasMetricas() {
       </div>
 
       {/* Tarjeta: Tareas por completar */}
-      <div className="bg-white border-t-[3px] border-t-blue-600 border-x border-b border-zinc-200/80 rounded-xl p-6 shadow-sm flex flex-col justify-between h-44">
+      <div className="bg-white border-t-[3px] border-t-nora-blue border-x border-b border-nora-line rounded-xl p-6 shadow-sm flex flex-col justify-between h-44">
         <div className="flex items-start justify-between">
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
+            <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
               Por completar
             </span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-extrabold text-zinc-950">{tareas.length}</span>
+              <span className="text-3xl font-semibold text-zinc-950">{tareas.length}</span>
               <span className="text-xs font-semibold text-zinc-400">tareas pendientes</span>
             </div>
           </div>
           {/* Ícono de lista de tareas */}
-          <span className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+          <span className="p-2 bg-blue-50 text-nora-blue rounded-lg">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
@@ -126,20 +126,20 @@ export default function TarjetasMetricas() {
         </div>
         {/* Indicador de urgencia */}
         <div>
-          <span className="inline-flex items-center gap-1 bg-blue-50 text-blue-700 text-[10px] font-bold py-1 px-2 rounded">
+          <span className="inline-flex items-center gap-1 bg-blue-50 text-nora-blue-hover text-[10px] font-semibold py-1 px-2 rounded">
             {tareas.length === 0 ? "¡Al día!" : tareas.length > 5 ? "Atención requerida" : "En progreso"}
           </span>
         </div>
       </div>
 
       {/* Tarjeta: Monto Pendiente en Riesgo */}
-      <div className="bg-white border-t-[3px] border-t-rose-500 border-x border-b border-zinc-200/80 rounded-xl p-6 shadow-sm flex flex-col justify-between h-44">
+      <div className="bg-white border-t-[3px] border-t-rose-500 border-x border-b border-nora-line rounded-xl p-6 shadow-sm flex flex-col justify-between h-44">
         <div className="flex items-start justify-between">
           <div className="flex flex-col gap-1">
-            <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
+            <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
               Monto Pendiente (En Riesgo)
             </span>
-            <span className="text-3xl font-extrabold text-zinc-950 mt-2">{riesgoCritico}</span>
+            <span className="text-3xl font-semibold text-zinc-950 mt-2">{riesgoCritico}</span>
           </div>
           {/* Ícono de advertencia */}
           <span className="p-2 bg-rose-50 text-rose-500 rounded-lg">
