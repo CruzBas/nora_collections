@@ -27,6 +27,11 @@ export interface CuentaCartera {
   estadoNombre: string;  // nombre para mostrar
 
   collectorId?: string | null;
+  cedula?: string | null;
+  correo?: string | null;
+  moneda?: string;
+  proximoSeguimiento?: string | null;
+  ultimaGestionAt?: string | null;
 }
 
 export interface Tarea {

@@ -9,8 +9,8 @@ import Tareas from "@/app/components/tareas";
 import BarraSuperior from "@/app/components/barra-superior";
 import FiltrosDashboard from "@/app/components/filtros-dashboard";
 import TarjetasMetricas from "@/app/components/tarjetas-metricas";
-import TablaCartera from "@/app/components/tabla-cartera";
 import ActividadHoy from "@/app/components/actividad-hoy";
+import BotonEmpezar from "@/app/components/boton-empezar";
 import { Tarea } from '@/app/components/types';
 
 
@@ -74,8 +74,11 @@ export default function Dashboard() {
 
       />
 
-      <main className="p-8 flex flex-col gap-8">
-
+      <main className="p-4 md:p-8 flex flex-col gap-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold text-zinc-900">Tu día</h1>
+          <BotonEmpezar />
+        </div>
 
         <TarjetasMetricas />
 

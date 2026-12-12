@@ -9,3 +9,29 @@ const formatoColones = new Intl.NumberFormat("en-US", {
 
 export const formatColones = (val: number | string | null | undefined) =>
   formatoColones.format(Number(val) || 0);
+
+const formatoDolares = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 2,
+  trailingZeroDisplay: "stripIfInteger",
+});
+
+/** Monto en su moneda (CRC por defecto). Nunca se suman monedas distintas. */
+export const formatMonto = (val: number | string | null | undefined, moneda: string = "CRC") =>
+  moneda === "USD" ? formatoDolares.format(Number(val) || 0) : formatColones(val);
+
+// "2026-12-21" se interpreta como fecha local (no UTC) para no correr un día.
+const aFecha = (valor: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(valor) ? new Date(`${valor}T00:00:00`) : new Date(valor);
+
+/** 21/12/2026 */
+export const formatFecha = (valor: string | null | undefined) =>
+  valor ? aFecha(valor).toLocaleDateString("es-CR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "—";
+
+/** 21/12/2026, 3:45 p. m. */
+export const formatFechaHora = (valor: string | null | undefined) =>
+  valor ? aFecha(valor).toLocaleString("es-CR", { dateStyle: "short", timeStyle: "short" }) : "—";
+
+/** Fecha de hoy en Costa Rica como "YYYY-MM-DD". */
+export const hoyCR = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Costa_Rica" });

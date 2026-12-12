@@ -15,14 +15,17 @@ const enlacesPorRol: Record<Rol, EnlaceItem[]> = {
     collector: [
         { nombre: "Dashboard", href: "/dashboard-recolectores", icono: "dashboard" },
         { nombre: "Cartera", href: "/dashboard-recolectores/cartera", icono: "wallet" },
+        { nombre: "Completar datos", href: "/dashboard-recolectores/completar-datos", icono: "edit_note" },
         { nombre: "Acuerdos", href: "/dashboard-recolectores/acuerdos", icono: "business_center" },
     ],
     admin: [
         { nombre: "Resumen", href: "/dashboard-admin", icono: "dashboard" },
         { nombre: "Cartera", href: "/dashboard-admin/cartera", icono: "wallet" },
+        { nombre: "Completar datos", href: "/dashboard-admin/completar-datos", icono: "edit_note" },
         { nombre: "Collectors", href: "/dashboard-admin/collectors", icono: "groups" },
         { nombre: "Estados", href: "/dashboard-admin/estados", icono: "label" },
         { nombre: "Auditoría", href: "/dashboard-admin/auditoria", icono: "history" },
+        { nombre: "Configuración", href: "/dashboard-admin/configuracion", icono: "settings" },
     ],
 };
 export default function NavLinks({ rol = "collector", onNavegar }: { rol?: Rol; onNavegar?: () => void }) {

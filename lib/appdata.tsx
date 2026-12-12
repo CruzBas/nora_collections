@@ -6,7 +6,8 @@
 // consume la app (camelCase, definidos en app/components/types.ts).
 
 // Los componentes y páginas NO deben llamar a `supabase.from(...)`
-// directamente: deben usar las funciones exportadas de este módulo. Así el
+// directamente: deben usar las funciones exportadas de este módulo (o de
+// lib/gestion.ts, para el perfil del deudor y el trabajo diario). Así el
 // esquema de la base de datos vive en un solo lugar y se evita duplicar la
 // lógica de mapeo en cada componente.
 
@@ -37,7 +38,7 @@ export async function getCurrentUserId(): Promise<string | null> {
 // Mappers: fila de Supabase (snake_case) -> tipo de la app (camelCase)
 // ---------------------------------------------------------------------------
 
-function mapCuentaCartera(row: any): CuentaCartera {
+export function mapCuentaCartera(row: any): CuentaCartera {
     return {
         id: row.id,
         cliente: row.cliente,
@@ -48,6 +49,11 @@ function mapCuentaCartera(row: any): CuentaCartera {
         estado: row.estado,
         estadoNombre: row.estados_cuenta?.nombre ?? row.estado,
         collectorId: row.user_id,
+        cedula: row.cedula ?? null,
+        correo: row.correo ?? null,
+        moneda: row.moneda ?? "CRC",
+        proximoSeguimiento: row.proximo_seguimiento ?? null,
+        ultimaGestionAt: row.ultima_gestion_at ?? null,
     };
 }
 
@@ -121,7 +127,7 @@ function mapHistorialPago(row: any): HistorialPago {
 // ---------------------------------------------------------------------------
 
 // Columnas de cuenta_cartera más el nombre de su estado (join por FK).
-const CUENTA_SELECT = "*, estados_cuenta(nombre)";
+export const CUENTA_SELECT = "*, estados_cuenta(nombre)";
 
 /**
  * Cuentas de cartera que el usuario actual puede ver (lo decide el RLS:
