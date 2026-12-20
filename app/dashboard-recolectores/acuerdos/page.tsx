@@ -5,6 +5,7 @@ import { fetchAcuerdos as fetchAcuerdosData, eliminarAcuerdo } from "@/lib/appda
 import { Form_acuerdo } from "@/app/components/form_acuerdo";
 import BarraSuperior from "@/app/components/barra-superior";
 import Card from "@/app/components/card";
+import { formatColones } from "@/lib/formato";
 import { CuentaCartera, EtapaCobranza, Acuerdo } from "@/app/components/types";
 
 import TablaAcuerdos from "@/app/components/tabla-acuerdos";
@@ -68,7 +69,7 @@ export default function Acuerdos() {
                     <div className="flex flex-row flex-wrap gap-3 mt-4">
                         <Card
                             title="Monto según acuerdos"
-                            value={sumaAcuerdos.toFixed(2)}
+                            value={formatColones(sumaAcuerdos)}
                             icon="local_atm"
                             iconFooter=""
                             footer=""
