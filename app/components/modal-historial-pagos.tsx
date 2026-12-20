@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { CuentaCartera, Acuerdo, HistorialPago } from "@/app/components/types";
 import { fetchHistorialPorCuenta, fetchHistorialPorAcuerdo, subirFactura, registrarPago } from "@/lib/appdata";
+import { formatColones } from "@/lib/formato";
 
 interface ModalHistorialPagosProps {
   cuenta?: CuentaCartera | null;
@@ -146,13 +147,6 @@ export default function ModalHistorialPagos({
     }
   };
 
-  const formatCurrency = (val: number) => {
-    return new Intl.NumberFormat("es-MX", {
-      style: "currency",
-      currency: "MXN",
-    }).format(val);
-  };
-
   const formatDate = (dateStr: string) => {
     try {
       const d = new Date(dateStr);
@@ -215,7 +209,7 @@ export default function ModalHistorialPagos({
                   Deuda Pendiente
                 </span>
                 <span className="text-xl font-extrabold text-rose-600 mt-1">
-                  {formatCurrency(saldoDeuda)}
+                  {formatColones(saldoDeuda)}
                 </span>
               </div>
               <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col">
@@ -251,7 +245,7 @@ export default function ModalHistorialPagos({
                   Monto del Pago
                 </label>
                 <div className="flex items-center gap-2 border border-zinc-200 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 rounded-lg px-3 py-2.5 transition-all">
-                  <span className="text-sm font-semibold text-zinc-400">$</span>
+                  <span className="text-sm font-semibold text-zinc-400">₡</span>
                   <input
                     type="number"
                     step="0.01"
@@ -400,7 +394,7 @@ export default function ModalHistorialPagos({
                         </div>
                         <div className="flex flex-col">
                           <span className="text-sm font-bold text-zinc-800">
-                            {formatCurrency(pago.monto)}
+                            {formatColones(pago.monto)}
                           </span>
                           <span className="text-[10px] text-zinc-400 font-medium">
                             {formatDate(pago.fechaPago)}
