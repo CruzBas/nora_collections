@@ -1,6 +1,7 @@
 'use client'
 import { useMemo, useState } from "react";
 import { CuentaCartera, Perfil } from "@/app/components/types";
+import { formatColones } from "@/lib/formato";
 
 interface TablaCarteraAdminProps {
   cuentas: CuentaCartera[];
@@ -39,7 +40,7 @@ export default function TablaCarteraAdmin({
   const exportarCSV = () => {
     if (cuentasFiltradas.length === 0) return;
 
-    const encabezados = ["ID", "Cliente", "Teléfono", "Saldo Vencido", "Días Mora", "Etapa", "Último Pago", "Cobrador Asignado", "ID Cobrador"];
+    const encabezados = ["ID", "Cliente", "Teléfono", "Saldo Vencido (CRC)", "Días Mora", "Etapa", "Último Pago", "Cobrador Asignado", "ID Cobrador"];
     
     const filas = cuentasFiltradas.map((c) => {
       const cobrador = c.collectorId ? collectorPorId.get(c.collectorId) : null;
@@ -159,7 +160,7 @@ export default function TablaCarteraAdmin({
                       </div>
                     </td>
                     <td className="py-4 px-6 text-sm font-semibold text-zinc-900">
-                      ${cuenta.saldoVencido?.toLocaleString("es-MX") ?? 0}
+                      {formatColones(cuenta.saldoVencido)}
                     </td>
                     <td className="py-4 px-6 text-center text-sm font-semibold text-zinc-700">
                       {cuenta.diasMora}
