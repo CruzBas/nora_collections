@@ -1,6 +1,7 @@
 'use client'
 import { useState } from "react";
 import { CuentaCartera, Acuerdo } from "@/app/components/types";
+import { formatColones } from "@/lib/formato";
 import ModalHistorialPagos from "./modal-historial-pagos";
 
 interface TablaAcuerdosProps {
@@ -61,13 +62,13 @@ export default function TablaAcuerdos({
                                         <div className="flex flex-col">
                                             <span className="text-sm font-semibold text-zinc-800">{acuerdo.fechaVencimiento}</span>
                                             <span className="text-[11px] text-zinc-400 font-medium">
-                                                Total de la Deuda: ${acuerdo.montodeuda}
+                                                Total de la Deuda: {formatColones(acuerdo.montodeuda)}
                                             </span>
                                         </div>
                                     </td>
 
                                     <td className="py-4 px-6 text-sm font-semibold text-zinc-900">
-                                        {acuerdo.montoAcuerdo}
+                                        {formatColones(acuerdo.montoAcuerdo)}
                                     </td>
 
                                     <td className="py-4 px-6">
