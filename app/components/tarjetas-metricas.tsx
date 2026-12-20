@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchCuentasCartera, fetchTareasPendientes, fetchHistorialPorUsuario } from "@/lib/appdata"
+import { formatColones } from "@/lib/formato";
 import { CuentaCartera, Tarea, HistorialPago } from "./types"
 import { useRouter } from "next/navigation";
 
@@ -67,7 +68,7 @@ export default function TarjetasMetricas() {
             <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
               Monto Recuperado (Mes)
             </span>
-            <span className="text-3xl font-extrabold text-zinc-950 mt-2">{totalPagosRealizados.toFixed(2)}</span>
+            <span className="text-3xl font-extrabold text-zinc-950 mt-2">{formatColones(totalPagosRealizados)}</span>
           </div>
           {/* Ícono de tendencia al alza */}
           <span className="p-2 bg-emerald-50 text-emerald-500 rounded-lg">
