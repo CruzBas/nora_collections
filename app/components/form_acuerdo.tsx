@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase"
 import { fetchCuentasCartera, guardarAcuerdo } from "@/lib/appdata"
-import { Persona, EtapaCobranza, CuentaCartera, Acuerdo } from "./types"
+import { Persona, CuentaCartera, Acuerdo } from "./types"
 export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasConAcuerdo = [] }: { acuerdoParaEditar?: Acuerdo | null, onSaved?: () => void, onLimpiar?: () => void, personasConAcuerdo?: string[] }) {
 
     const [cuentaCartera, setCuentaCartera] = useState<CuentaCartera[]>([]);
@@ -64,6 +64,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
             {
                 userId: user.id,
                 persona: persona?.cliente || '',
+                cuentaId: persona?.id ?? null,
                 montoAcuerdo: monto,
                 fechaPago: fecha || new Date().toISOString().split('T')[0],
                 montoDeuda: Number(monto),

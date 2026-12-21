@@ -1,6 +1,19 @@
 // Tipos compartidos del módulo de cartera y cobranza
 // Se exportan desde aquí para que todos los componentes los reutilicen
-export type EtapaCobranza = "Pre-legal" | "Seguimiento" | "Negociación" | "Aviso";
+
+// Estados de cuenta: catálogo en la tabla estados_cuenta (los admin agregan
+// estados sin cambiar código). El código solo referencia estas claves fijas.
+export const ESTADO_NUEVA = "nueva";
+export const ESTADO_RIESGO = "escalacion_legal";
+
+export interface EstadoCuenta {
+  clave: string;
+  nombre: string;
+  descripcion: string | null;
+  orden: number;
+  activo: boolean;
+  esSistema: boolean;
+}
 
 
 export interface CuentaCartera {
@@ -10,7 +23,8 @@ export interface CuentaCartera {
   ultPago: string;
   saldoVencido: number;
   diasMora: number;
-  etapa: EtapaCobranza;
+  estado: string;        // clave en estados_cuenta
+  estadoNombre: string;  // nombre para mostrar
 
   collectorId?: string | null;
 }

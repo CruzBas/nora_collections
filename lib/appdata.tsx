@@ -11,10 +11,11 @@
 // lógica de mapeo en cada componente.
 
 import { supabase } from "@/lib/supabase";
+import { ESTADO_RIESGO } from "@/app/components/types";
 import type {
     Acuerdo,
     CuentaCartera,
-    EtapaCobranza,
+    EstadoCuenta,
     HistorialPago,
     Perfil,
     RendimientoCollector,
@@ -44,7 +45,8 @@ function mapCuentaCartera(row: any): CuentaCartera {
         ultPago: row.ult_pago,
         saldoVencido: Number(row.saldo_vencido),
         diasMora: row.dias_mora,
-        etapa: row.etapa,
+        estado: row.estado,
+        estadoNombre: row.estados_cuenta?.nombre ?? row.estado,
         collectorId: row.user_id,
     };
 }
@@ -117,11 +119,14 @@ function mapHistorialPago(row: any): HistorialPago {
 // cuenta_cartera
 // ---------------------------------------------------------------------------
 
+// Columnas de cuenta_cartera más el nombre de su estado (join por FK).
+const CUENTA_SELECT = "*, estados_cuenta(nombre)";
+
 /** Cuentas de cartera asignadas a un usuario (cobrador). */
 export async function fetchCuentasCartera(userId: string): Promise<CuentaCartera[]> {
     const { data, error } = await supabase
         .from("cuenta_cartera")
-        .select("*")
+        .select(CUENTA_SELECT)
         .eq("user_id", userId);
 
     if (error) {
@@ -149,26 +154,41 @@ export async function buscarCuentaPorCliente(
     };
 }
 
-/** Cambia únicamente la etapa de cobranza de una cuenta. */
-export async function actualizarEtapaCuenta(
+/** Estado actual de una cuenta (lo puede cambiar el servidor, p. ej. a «Pagada»). */
+async function fetchEstadoDeCuenta(id: string): Promise<Pick<CuentaCartera, "estado" | "estadoNombre"> | null> {
+    const { data, error } = await supabase
+        .from("cuenta_cartera")
+        .select("estado, estados_cuenta(nombre)")
+        .eq("id", id)
+        .single();
+    if (error || !data) return null;
+    const cuenta = mapCuentaCartera(data);
+    return { estado: cuenta.estado, estadoNombre: cuenta.estadoNombre };
+}
+
+/**
+ * Cambia el estado de una cuenta. El historial (quién, cuándo, estado
+ * anterior) lo registra la base de datos.
+ */
+export async function actualizarEstadoCuenta(
     id: string,
-    etapa: EtapaCobranza
+    estado: string
 ): Promise<{ error: Error | null }> {
-    const { error } = await supabase.from("cuenta_cartera").update({ etapa }).eq("id", id);
-    if (error) console.error("Error updating etapa:", error);
+    const { error } = await supabase.from("cuenta_cartera").update({ estado }).eq("id", id);
+    if (error) console.error("Error actualizando estado:", error);
     return { error };
 }
 
 /** Actualiza campos de una cuenta. */
 export async function actualizarCuenta(
     id: string,
-    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "etapa" | "cliente" | "telefono" | "collectorId">>
+    updates: Partial<Pick<CuentaCartera, "saldoVencido" | "ultPago" | "diasMora" | "estado" | "cliente" | "telefono" | "collectorId">>
 ): Promise<{ error: Error | null }> {
     const payload: Record<string, unknown> = {};
     if (updates.saldoVencido !== undefined) payload.saldo_vencido = updates.saldoVencido;
     if (updates.ultPago !== undefined) payload.ult_pago = updates.ultPago;
     if (updates.diasMora !== undefined) payload.dias_mora = updates.diasMora;
-    if (updates.etapa !== undefined) payload.etapa = updates.etapa;
+    if (updates.estado !== undefined) payload.estado = updates.estado;
     if (updates.cliente !== undefined) payload.cliente = updates.cliente;
     if (updates.telefono !== undefined) payload.telefono = updates.telefono;
     if (updates.collectorId !== undefined) {
@@ -177,6 +197,79 @@ export async function actualizarCuenta(
 
     const { error } = await supabase.from("cuenta_cartera").update(payload).eq("id", id);
     if (error) console.error("Error updating cuenta:", error);
+    return { error };
+}
+
+// ---------------------------------------------------------------------------
+// estados_cuenta (catálogo; solo admin crea o edita)
+// ---------------------------------------------------------------------------
+
+interface EstadoRow {
+    clave: string;
+    nombre: string;
+    descripcion: string | null;
+    orden: number;
+    activo: boolean;
+    es_sistema: boolean;
+}
+
+function mapEstado(row: EstadoRow): EstadoCuenta {
+    return {
+        clave: row.clave,
+        nombre: row.nombre,
+        descripcion: row.descripcion ?? null,
+        orden: row.orden,
+        activo: row.activo,
+        esSistema: row.es_sistema,
+    };
+}
+
+/** Estados de cuenta en orden; por defecto solo los activos. */
+export async function fetchEstados(incluirInactivos = false): Promise<EstadoCuenta[]> {
+    let query = supabase.from("estados_cuenta").select("*").order("orden").order("nombre");
+    if (!incluirInactivos) query = query.eq("activo", true);
+    const { data, error } = await query;
+    if (error) {
+        console.error("Error fetching estados:", error);
+        return [];
+    }
+    return (data ?? []).map(mapEstado);
+}
+
+/** «Cliente fuera del país» -> "cliente_fuera_del_pais" */
+function claveDesdeNombre(nombre: string): string {
+    return nombre
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+}
+
+/** Agrega un estado al catálogo (requiere rol admin). */
+export async function crearEstado(datos: {
+    nombre: string;
+    descripcion?: string | null;
+    orden: number;
+}): Promise<{ error: Error | null }> {
+    const nombre = datos.nombre.trim();
+    const clave = claveDesdeNombre(nombre);
+    if (!clave) return { error: new Error("El nombre del estado no es válido.") };
+
+    const { error } = await supabase.from("estados_cuenta").insert([
+        { clave, nombre, descripcion: datos.descripcion?.trim() || null, orden: datos.orden },
+    ]);
+    if (error) console.error("Error creando estado:", error);
+    return { error };
+}
+
+/** Edita nombre, descripción, orden o si está activo (requiere rol admin). */
+export async function actualizarEstado(
+    clave: string,
+    cambios: Partial<Pick<EstadoCuenta, "nombre" | "descripcion" | "orden" | "activo">>
+): Promise<{ error: Error | null }> {
+    const { error } = await supabase.from("estados_cuenta").update(cambios).eq("clave", clave);
+    if (error) console.error("Error actualizando estado:", error);
     return { error };
 }
 
@@ -268,6 +361,8 @@ export interface AcuerdoPayload {
     frecuencia: string;
     tipoAcuerdo: string;
     fechaVencimiento: string;
+    /** Cuenta del acuerdo: al crearlo, la base la pasa a «Acuerdo de pago». */
+    cuentaId?: string | null;
 }
 
 /** Crea un acuerdo nuevo, o actualiza uno existente si se pasa `id`. */
@@ -287,6 +382,7 @@ export async function guardarAcuerdo(
         frecuencia: payload.frecuencia,
         tipo_acuerdo: payload.tipoAcuerdo,
         fecha_vencimiento: payload.fechaVencimiento,
+        ...(payload.cuentaId ? { cuenta_id: payload.cuentaId } : {}),
     };
 
     const { error } = id
@@ -418,9 +514,10 @@ export async function registrarPago(params: RegistrarPagoParams): Promise<Regist
             targetCuentaId = cuentaRelacionada.id;
             const nuevoSaldoCuenta = Math.max(0, cuentaRelacionada.saldoVencido - monto);
             await actualizarCuenta(targetCuentaId, { saldoVencido: nuevoSaldoCuenta, ultPago: fechaPago });
+            const estado = await fetchEstadoDeCuenta(targetCuentaId);
             result.cuentaActualizada = {
                 id: targetCuentaId,
-                updates: { saldoVencido: nuevoSaldoCuenta, ultPago: fechaPago },
+                updates: { saldoVencido: nuevoSaldoCuenta, ultPago: fechaPago, ...estado },
             };
         }
     }
@@ -456,7 +553,11 @@ export async function registrarPago(params: RegistrarPagoParams): Promise<Regist
     if (cuenta) {
         const nuevoSaldo = Math.max(0, cuenta.saldoVencido - monto);
         await actualizarCuenta(cuenta.id, { saldoVencido: nuevoSaldo, ultPago: fechaPago });
-        result.cuentaActualizada = { id: cuenta.id, updates: { saldoVencido: nuevoSaldo, ultPago: fechaPago } };
+        const estado = await fetchEstadoDeCuenta(cuenta.id);
+        result.cuentaActualizada = {
+            id: cuenta.id,
+            updates: { saldoVencido: nuevoSaldo, ultPago: fechaPago, ...estado },
+        };
     } else if (acuerdo) {
         const nuevoSaldoDeuda = Math.max(0, acuerdo.montodeuda - monto);
         const { deleted } = await abonarAAcuerdo(acuerdo.id, nuevoSaldoDeuda, fechaPago);
@@ -568,7 +669,7 @@ export async function registrarUsuario(
 
 /** Todas las cuentas de cartera de todos los collectors (requiere rol admin). */
 export async function fetchTodasCuentas(): Promise<CuentaCartera[]> {
-    const { data, error } = await supabase.from("cuenta_cartera").select("*");
+    const { data, error } = await supabase.from("cuenta_cartera").select(CUENTA_SELECT);
     if (error) {
         console.error("Error fetching todas las cuentas:", error);
         return [];
@@ -591,7 +692,7 @@ export interface NuevaCuentaInput {
     telefono?: string | null;
     saldoVencido: number;
     diasMora: number;
-    etapa: EtapaCobranza;
+    estado: string;
     ultPago: string;
 }
 
@@ -607,7 +708,7 @@ export async function crearCuentaParaCollector(
             telefono: datos.telefono?.trim() ? datos.telefono.trim() : null,
             saldo_vencido: datos.saldoVencido,
             dias_mora: datos.diasMora,
-            etapa: datos.etapa,
+            estado: datos.estado,
             ult_pago: datos.ultPago,
         },
     ]);
@@ -673,7 +774,7 @@ export interface MetricasAdmin {
 export async function fetchMetricasAdmin(): Promise<MetricasAdmin> {
     const [collectorsRes, cuentasRes, pagosRes] = await Promise.all([
         supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "collector"),
-        supabase.from("cuenta_cartera").select("saldo_vencido, etapa"),
+        supabase.from("cuenta_cartera").select("saldo_vencido, estado"),
         supabase.from("historial_pagos").select("monto"),
     ]);
 
@@ -687,12 +788,7 @@ export async function fetchMetricasAdmin(): Promise<MetricasAdmin> {
     const totalCuentas = cuentas.length;
     const montoCartera = cuentas.reduce((acc, c) => acc + (Number(c.saldo_vencido) || 0), 0);
 
-    // Cuentas en riesgo: cuentas en estado prelegal (case-insensitive y tolerante a guiones/espacios)
-    const cuentasRiesgo = cuentas.filter((c) => {
-        if (!c.etapa) return false;
-        const normalizado = c.etapa.toLowerCase().replace(/[-_ ]/g, "");
-        return normalizado === "prelegal";
-    }).length;
+    const cuentasRiesgo = cuentas.filter((c) => c.estado === ESTADO_RIESGO).length;
 
     const pagos = pagosRes.data ?? [];
     const montoRecuperado = pagos.reduce((acc, p) => acc + (Number(p.monto) || 0), 0);

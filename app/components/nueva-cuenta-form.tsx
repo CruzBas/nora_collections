@@ -1,9 +1,7 @@
 'use client'
 import { useEffect, useState } from "react";
-import { crearCuentaParaCollector, actualizarCuenta } from "@/lib/appdata";
-import { CuentaCartera, EtapaCobranza, Perfil } from "@/app/components/types";
-
-const etapas: EtapaCobranza[] = ["Pre-legal", "Seguimiento", "Negociación", "Aviso"];
+import { crearCuentaParaCollector, actualizarCuenta, fetchEstados } from "@/lib/appdata";
+import { CuentaCartera, EstadoCuenta, ESTADO_NUEVA, Perfil } from "@/app/components/types";
 
 interface NuevaCuentaFormProps {
   collectors: Perfil[];
@@ -22,11 +20,16 @@ export default function NuevaCuentaForm({
   const [telefono, setTelefono] = useState("");
   const [saldoVencido, setSaldoVencido] = useState<number | ''>('');
   const [diasMora, setDiasMora] = useState<number | ''>('');
-  const [etapa, setEtapa] = useState<EtapaCobranza>("Seguimiento");
+  const [estado, setEstado] = useState<string>(ESTADO_NUEVA);
+  const [estados, setEstados] = useState<EstadoCuenta[]>([]);
   const [ultPago, setUltPago] = useState(new Date().toISOString().split("T")[0]);
   const [collectorId, setCollectorId] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<{ tipo: "success" | "error"; texto: string } | null>(null);
+
+  useEffect(() => {
+    fetchEstados().then(setEstados);
+  }, []);
 
   useEffect(() => {
     if (cuentaParaEditar) {
@@ -34,7 +37,7 @@ export default function NuevaCuentaForm({
       setTelefono(cuentaParaEditar.telefono || "");
       setSaldoVencido(cuentaParaEditar.saldoVencido ?? '');
       setDiasMora(cuentaParaEditar.diasMora ?? '');
-      setEtapa(cuentaParaEditar.etapa || "Seguimiento");
+      setEstado(cuentaParaEditar.estado || ESTADO_NUEVA);
       setUltPago(cuentaParaEditar.ultPago || new Date().toISOString().split("T")[0]);
       setCollectorId(cuentaParaEditar.collectorId || "");
       setMensaje(null);
@@ -48,7 +51,7 @@ export default function NuevaCuentaForm({
     setTelefono("");
     setSaldoVencido('');
     setDiasMora('');
-    setEtapa("Seguimiento");
+    setEstado(ESTADO_NUEVA);
     setUltPago(new Date().toISOString().split("T")[0]);
     setCollectorId("");
   };
@@ -77,7 +80,7 @@ export default function NuevaCuentaForm({
         telefono: telefono.trim() || null,
         saldoVencido: Number(saldoVencido) || 0,
         diasMora: Number(diasMora) || 0,
-        etapa,
+        estado,
         ultPago,
         collectorId: collectorId || null,
       });
@@ -100,7 +103,7 @@ export default function NuevaCuentaForm({
         telefono: telefono.trim() || null,
         saldoVencido: Number(saldoVencido) || 0,
         diasMora: Number(diasMora) || 0,
-        etapa,
+        estado,
         ultPago,
       });
       setGuardando(false);
@@ -218,14 +221,17 @@ export default function NuevaCuentaForm({
 
         <div className="flex flex-row gap-2">
           <div className="flex flex-col gap-1.5 flex-1">
-            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Etapa</label>
+            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Estado</label>
             <select
-              value={etapa}
-              onChange={(e) => setEtapa(e.target.value as EtapaCobranza)}
+              value={estado}
+              onChange={(e) => setEstado(e.target.value)}
               className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
             >
-              {etapas.map((et) => (
-                <option key={et} value={et}>{et}</option>
+              {cuentaParaEditar && !estados.some((e) => e.clave === estado) && (
+                <option value={estado}>{cuentaParaEditar.estadoNombre}</option>
+              )}
+              {estados.map((e) => (
+                <option key={e.clave} value={e.clave}>{e.nombre}</option>
               ))}
             </select>
           </div>

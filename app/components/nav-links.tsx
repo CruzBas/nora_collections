@@ -21,6 +21,7 @@ const enlacesPorRol: Record<Rol, EnlaceItem[]> = {
         { nombre: "Resumen", href: "/dashboard-admin", icono: "dashboard" },
         { nombre: "Cartera", href: "/dashboard-admin/cartera", icono: "wallet" },
         { nombre: "Collectors", href: "/dashboard-admin/collectors", icono: "groups" },
+        { nombre: "Estados", href: "/dashboard-admin/estados", icono: "label" },
     ],
 };
 export default function NavLinks({ rol = "collector" }: { rol?: Rol }) {

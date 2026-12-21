@@ -1,20 +1,18 @@
 'use client'
 import { useState } from "react";
-import { CuentaCartera, EtapaCobranza } from "@/app/components/types";
+import { CuentaCartera, EstadoCuenta } from "@/app/components/types";
 import ModalHistorialPagos from "./modal-historial-pagos";
 
 
 // Props de la tabla de cartera prioritaria
 interface TablaCarteraProps {
   cuentas: CuentaCartera[];
-  onCambiarEtapa: (id: string, etapa: EtapaCobranza) => void;
+  estados: EstadoCuenta[];
+  onCambiarEstado: (id: string, estado: string) => void;
   onActualizarCuenta?: (id: string, updates: Partial<CuentaCartera>) => void;
 }
 
 
-const etapas = [
-  "Pre-legal", "Seguimiento", "Negociación", "Aviso"
-];
 
 
 
@@ -24,7 +22,8 @@ const etapas = [
 
 export default function TablaCartera({
   cuentas,
-  onCambiarEtapa,
+  estados,
+  onCambiarEstado,
   onActualizarCuenta,
 }: TablaCarteraProps) {
   const [cuentaSeleccionada, setCuentaSeleccionada] = useState<CuentaCartera | null>(null);
@@ -47,7 +46,7 @@ export default function TablaCartera({
               <th className="py-4 px-6">Cliente</th>
               <th className="py-4 px-6">Saldo de deuda</th>
               <th className="py-4 px-6 text-center">Días Mora</th>
-              <th className="py-4 px-6">Etapa</th>
+              <th className="py-4 px-6">Estado</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
@@ -105,16 +104,20 @@ export default function TablaCartera({
                     </span>
                   </td>
 
-                  {/* Etapa de cobranza con indicador de color */}
+                  {/* Estado de la cuenta (catálogo estados_cuenta) */}
                   <td className="py-4 px-6">
                     <select
-                      value={cuenta.etapa}
-                      onChange={(e) => onCambiarEtapa(cuenta.id, e.target.value as EtapaCobranza)}
+                      value={cuenta.estado}
+                      onChange={(e) => onCambiarEstado(cuenta.id, e.target.value)}
                       className="w-full rounded-lg border border-nora-line bg-white px-3 py-2 text-xs font-semibold text-zinc-700 focus:outline-none focus:ring-2 focus:ring-nora-blue"
                     >
-                      {etapas.map((etapa) => (
-                        <option key={etapa} value={etapa}>
-                          {etapa}
+                      {/* El estado actual se muestra aunque un admin lo haya desactivado */}
+                      {!estados.some((e) => e.clave === cuenta.estado) && (
+                        <option value={cuenta.estado}>{cuenta.estadoNombre}</option>
+                      )}
+                      {estados.map((estado) => (
+                        <option key={estado.clave} value={estado.clave}>
+                          {estado.nombre}
                         </option>
                       ))}
                     </select>

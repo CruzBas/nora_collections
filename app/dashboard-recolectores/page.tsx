@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { fetchCuentasCartera, fetchTareasPendientes, crearTarea, completarTarea } from "@/lib/appdata";
-import { CuentaCartera, EtapaCobranza } from "@/app/components/types";
+import { CuentaCartera } from "@/app/components/types";
 import Tareas from "@/app/components/tareas";
 import BarraSuperior from "@/app/components/barra-superior";
 import FiltrosDashboard from "@/app/components/filtros-dashboard";
@@ -59,19 +59,6 @@ export default function Dashboard() {
     if (!error) {
       setTareas(prev => prev.filter(t => t.id !== id));
     }
-  };
-
-  const cambiarEtapa = (
-    id: string,
-    etapa: EtapaCobranza
-  ) => {
-    setCuentas((prev) =>
-      prev.map((cuenta) =>
-        cuenta.id === id
-          ? { ...cuenta, etapa }
-          : cuenta
-      )
-    );
   };
 
   const cuentasFiltradas = cuentas.filter(
