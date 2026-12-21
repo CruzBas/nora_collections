@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { CuentaCartera, HistorialPago, RendimientoCollector } from "@/app/components/types";
 import { fetchCuentasCartera, fetchHistorialPorUsuario } from "@/lib/appdata";
+import { formatColones } from "@/lib/formato";
 
 interface ModalDetalleCollectorProps {
   collector: RendimientoCollector;
@@ -27,8 +28,6 @@ export default function ModalDetalleCollector({ collector, onClose }: ModalDetal
     cargar();
   }, [collector.collectorId]);
 
-  const formatCurrency = (val: number) =>
-    new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(val);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -63,7 +62,7 @@ export default function ModalDetalleCollector({ collector, onClose }: ModalDetal
                     <span className="text-sm font-semibold text-zinc-800">{c.cliente}</span>
                     <span className="text-[10px] text-zinc-400">{c.etapa} · {c.diasMora} días mora</span>
                   </div>
-                  <span className="text-sm font-bold text-rose-600">{formatCurrency(c.saldoVencido)}</span>
+                  <span className="text-sm font-bold text-rose-600">{formatColones(c.saldoVencido)}</span>
                 </div>
               ))}
             </div>
@@ -88,7 +87,7 @@ export default function ModalDetalleCollector({ collector, onClose }: ModalDetal
               {facturas.map((f) => (
                 <div key={f.id} className="bg-white border border-zinc-200/80 rounded-lg p-3 flex items-center justify-between">
                   <div className="flex flex-col">
-                    <span className="text-sm font-bold text-zinc-800">{formatCurrency(f.monto)}</span>
+                    <span className="text-sm font-bold text-zinc-800">{formatColones(f.monto)}</span>
                     <span className="text-[10px] text-zinc-400">{f.fechaPago}</span>
                   </div>
                   <a

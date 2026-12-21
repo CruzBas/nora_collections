@@ -7,6 +7,7 @@ import ModalDetalleCollector from "@/app/components/modal-detalle-collector";
 import ModalRegistrarUsuario from "@/app/components/modal-registrar-usuario";
 import { Perfil, RendimientoCollector, Rol } from "@/app/components/types";
 import { fetchRendimientoCollectors, fetchTodosLosPerfiles, actualizarRolUsuario, getCurrentUserId } from "@/lib/appdata";
+import { formatColones } from "@/lib/formato";
 
 export default function CollectorsAdmin() {
   const [rendimiento, setRendimiento] = useState<RendimientoCollector[]>([]);
@@ -50,8 +51,6 @@ export default function CollectorsAdmin() {
   const totalRecuperado = rendimiento.reduce((acc, r) => acc + r.montoRecuperado, 0);
   const totalRiesgo = rendimiento.reduce((acc, r) => acc + r.cuentasRiesgo, 0);
 
-  const formatCurrency = (val: number) =>
-    new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(val);
 
   return (
     <div className="flex flex-col flex-1 min-h-screen bg-slate-50/50 text-zinc-800 pb-12 select-none">
@@ -71,11 +70,11 @@ export default function CollectorsAdmin() {
             <div className="flex flex-row flex-wrap gap-4">
               <div className="bg-white border-t-[3px] border-t-blue-600 border-x border-b border-zinc-200/80 rounded-xl p-5 flex flex-col gap-1 w-[240px]">
                 <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Monto en cartera</span>
-                <span className="text-2xl font-extrabold text-zinc-950">{formatCurrency(totalCartera)}</span>
+                <span className="text-2xl font-extrabold text-zinc-950">{formatColones(totalCartera)}</span>
               </div>
               <div className="bg-white border-t-[3px] border-t-emerald-500 border-x border-b border-zinc-200/80 rounded-xl p-5 flex flex-col gap-1 w-[240px]">
                 <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Monto recuperado</span>
-                <span className="text-2xl font-extrabold text-zinc-950">{formatCurrency(totalRecuperado)}</span>
+                <span className="text-2xl font-extrabold text-zinc-950">{formatColones(totalRecuperado)}</span>
               </div>
               <div className="bg-white border-t-[3px] border-t-rose-500 border-x border-b border-zinc-200/80 rounded-xl p-5 flex flex-col gap-1 w-[240px]">
                 <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Cuentas en riesgo</span>

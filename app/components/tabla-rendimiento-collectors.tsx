@@ -1,5 +1,6 @@
 'use client'
 import { RendimientoCollector } from "@/app/components/types";
+import { formatColones } from "@/lib/formato";
 
 interface TablaRendimientoCollectorsProps {
   rendimiento: RendimientoCollector[];
@@ -7,8 +8,6 @@ interface TablaRendimientoCollectorsProps {
 }
 
 export default function TablaRendimientoCollectors({ rendimiento, onVerDetalle }: TablaRendimientoCollectorsProps) {
-  const formatCurrency = (val: number) =>
-    new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(val);
 
   return (
     <section className="bg-white border border-zinc-200/80 rounded-xl shadow-sm overflow-hidden">
@@ -37,8 +36,8 @@ export default function TablaRendimientoCollectors({ rendimiento, onVerDetalle }
                 <tr key={r.collectorId} className="hover:bg-zinc-50/30 transition-colors">
                   <td className="py-4 px-6 text-sm font-semibold text-zinc-800">{r.nombre || r.email}</td>
                   <td className="py-4 px-6 text-center text-sm font-semibold text-zinc-700">{r.totalCuentas}</td>
-                  <td className="py-4 px-6 text-sm font-semibold text-zinc-900">{formatCurrency(r.montoCartera)}</td>
-                  <td className="py-4 px-6 text-sm font-semibold text-emerald-600">{formatCurrency(r.montoRecuperado)}</td>
+                  <td className="py-4 px-6 text-sm font-semibold text-zinc-900">{formatColones(r.montoCartera)}</td>
+                  <td className="py-4 px-6 text-sm font-semibold text-emerald-600">{formatColones(r.montoRecuperado)}</td>
                   <td className="py-4 px-6 text-center">
                     <span className={`inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full ${r.cuentasRiesgo > 0 ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-700"
                       }`}>

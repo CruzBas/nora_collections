@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { fetchCuentasCartera, fetchAcuerdos as fetchAcuerdosData, actualizarEtapaCuenta } from "@/lib/appdata";
 import Card from "@/app/components/card";
+import { formatColones } from "@/lib/formato";
 
 
 export default function Cartera() {
@@ -91,7 +92,7 @@ export default function Cartera() {
 
                     <Card
                         title="Monto por recuperar"
-                        value={montoCartera.toFixed(2)}
+                        value={formatColones(montoCartera)}
                         icon="wallet"
                         footer=""
                         iconFooter=""

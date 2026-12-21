@@ -7,6 +7,7 @@ import TablaRendimientoCollectors from "@/app/components/tabla-rendimiento-colle
 import ModalDetalleCollector from "@/app/components/modal-detalle-collector";
 import { RendimientoCollector } from "@/app/components/types";
 import { fetchRendimientoCollectors, fetchMetricasAdmin, MetricasAdmin } from "@/lib/appdata";
+import { formatColones } from "@/lib/formato";
 
 export default function DashboardAdmin() {
   const [rendimiento, setRendimiento] = useState<RendimientoCollector[]>([]);
@@ -49,8 +50,8 @@ export default function DashboardAdmin() {
             <div className="flex flex-row flex-wrap gap-6">
               <Card title="Collectors activos" value={metricas.totalCollectors} icon="groups" footer="" iconFooter="" color="blue" />
               <Card title="Cuentas en cartera" value={metricas.totalCuentas} icon="wallet" footer="" iconFooter="" color="blue" />
-              <Card title="Monto en cartera" value={metricas.montoCartera.toFixed(2)} icon="account_balance" footer="" iconFooter="" color="blue" />
-              <Card title="Monto recuperado" value={metricas.montoRecuperado.toFixed(2)} icon="payments" footer="" iconFooter="" color="green" />
+              <Card title="Monto en cartera" value={formatColones(metricas.montoCartera)} icon="account_balance" footer="" iconFooter="" color="blue" />
+              <Card title="Monto recuperado" value={formatColones(metricas.montoRecuperado)} icon="payments" footer="" iconFooter="" color="green" />
               <Card title="Cuentas en riesgo" value={metricas.cuentasRiesgo} icon="warning" footer="" iconFooter="" color="red" />
             </div>
 
