@@ -34,12 +34,12 @@ export default function NavLinks({ rol = "collector" }: { rol?: Rol }) {
     };
 
     return (
-        <div className="flex flex-col h-full bg-white border-r border-zinc-200 w-[260px] p-6 justify-between select-none">
+        <div className="flex flex-col h-full bg-nora-navy w-[260px] p-6 justify-between select-none">
             {/* Contenedor Superior: Título / Logotipo del CRM */}
             <div className="flex flex-col gap-1 mb-8">
-                <h1 className="text-xl font-bold text-blue-900 tracking-tight">Collections CRM</h1>
-                <p className="text-xs text-zinc-500 font-medium tracking-wide">
-                    {rol === "admin" ? "Panel de Administrador" : "System Admin"}
+                <h1 className="text-xl font-semibold text-white tracking-tight">NÖRA Collections</h1>
+                <p className="text-xs text-nora-sky font-medium tracking-wide">
+                    {rol === "admin" ? "Panel de administrador" : "Panel de collector"}
                 </p>
             </div>
             {/* Navegación Media: Lista de enlaces principales */}
@@ -51,8 +51,8 @@ export default function NavLinks({ rol = "collector" }: { rol?: Rol }) {
                             key={enlace.href}
                             href={enlace.href}
                             className={`group flex items-center justify-between py-3 px-4 rounded-lg transition-all relative  ${esActivo
-                                ? "bg-zinc-100 text-blue-600 font-semibold shadow-sm"
-                                : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 font-medium"
+                                ? "bg-nora-surface text-nora-sky font-semibold"
+                                : "text-zinc-300 hover:bg-white/5 hover:text-white font-medium"
                                 }`}
                         >
                             <div className="flex items-center gap-3">
@@ -61,20 +61,20 @@ export default function NavLinks({ rol = "collector" }: { rol?: Rol }) {
                             </div>
                             {/* Barra vertical azul indicadora de página activa a la derecha del enlace */}
                             {esActivo && (
-                                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[3px] h-3/5 bg-blue-600 rounded-l" />
+                                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[3px] h-3/5 bg-nora-sky rounded-l" />
                             )}
                         </Link>
                     );
                 })}
             </nav>
             {/* Contenedor Inferior: Acción de Crear y enlaces secundarios */}
-            <div className="flex flex-col gap-6 pt-6 border-t border-zinc-200">
+            <div className="flex flex-col gap-6 pt-6 border-t border-white/10">
 
                 {/* Cerrar sesión: cierra la sesión de Supabase antes de salir */}
                 <div className="flex flex-col gap-1">
                     <button
                         onClick={handleCerrarSesion}
-                        className="group flex items-center gap-3 py-3 px-4 rounded-lg transition-all text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 font-medium cursor-pointer"
+                        className="group flex items-center gap-3 py-3 px-4 rounded-lg transition-all text-zinc-300 hover:bg-white/5 hover:text-white font-medium cursor-pointer"
                     >
                         <span className="text-sm">Cerrar Sesión</span>
                         <span className="material-symbols-outlined">logout</span>

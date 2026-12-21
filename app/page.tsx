@@ -47,19 +47,19 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center font-sans bg-slate-50 p-4 md:p-8 relative">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center font-sans bg-nora-bg p-4 md:p-8 relative">
       {/* Patrón de cuadrícula de fondo dinámico */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808008_1px,transparent_1px),linear-gradient(to_bottom,#80808008_1px,transparent_1px)] bg-[size:14px_24px] pointer-events-none" />
 
       {/* Tarjeta contenedora principal */}
-      <div className="relative z-10 w-full max-w-[440px] bg-white border border-zinc-200/80 shadow-xl shadow-zinc-200/30 rounded-xl overflow-hidden flex flex-col">
+      <div className="relative z-10 w-full max-w-[440px] bg-white border border-nora-line shadow-xl shadow-zinc-200/30 rounded-xl overflow-hidden flex flex-col">
         {/* Barra de gradiente de acento superior */}
-        <div className="h-[3px] w-full bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-500" />
+        <div className="h-[3px] w-full bg-gradient-to-r from-nora-blue via-nora-sky to-nora-blue" />
 
         <div className="p-8 md:p-10 flex flex-col flex-1">
           {/* Encabezado */}
           <div className="mb-8">
-            <h1 className="text-xl font-bold tracking-tight text-zinc-900">Portal de Acceso</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Portal de Acceso</h1>
             <p className="text-xs text-zinc-500 mt-1.5 font-medium tracking-normal">
               Inicie sesión para gestionar su ecosistema operativo.
             </p>
@@ -79,10 +79,10 @@ export default function Home() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-6 flex-1">
             {/* Campo de Correo Electrónico Comercial */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+              <label htmlFor="email" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                 Correo Electrónico Comercial
               </label>
-              <div className="flex items-center gap-3 border-b border-zinc-200 focus-within:border-blue-500 transition-colors py-2">
+              <div className="flex items-center gap-3 border-b border-nora-line focus-within:border-nora-blue transition-colors py-2">
                 <span className="text-sm font-semibold text-zinc-400 select-none">@</span>
                 <input
                   id="email"
@@ -98,10 +98,10 @@ export default function Home() {
 
             {/* Campo de Clave de Seguridad */}
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="security-key" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+              <label htmlFor="security-key" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                 Clave de Seguridad
               </label>
-              <div className="flex items-center gap-3 border-b border-zinc-200 focus-within:border-blue-500 transition-colors py-2">
+              <div className="flex items-center gap-3 border-b border-nora-line focus-within:border-nora-blue transition-colors py-2">
                 {/* Icono SVG de candado */}
                 <span className="material-symbols-outlined">lock</span>
                 <input
@@ -134,7 +134,7 @@ export default function Home() {
             {/* Botón de envío */}
             <button
               type="submit"
-              className="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs tracking-widest uppercase py-3.5 px-4 rounded transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-blue-600/10 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+              className="mt-4 w-full bg-nora-blue hover:bg-nora-blue-hover text-white font-semibold text-xs tracking-widest uppercase py-3.5 px-4 rounded transition-all duration-200 transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-nora-blue/10 focus:outline-none focus:ring-2 focus:ring-nora-blue/50"
             >
               <span>Autenticar Sistema</span>
               <span className="material-symbols-outlined">login</span>
@@ -143,7 +143,7 @@ export default function Home() {
         </div>
 
         {/* Información/enlaces del pie de página */}
-        <div className="px-8 pb-8 pt-2 flex justify-center gap-4 text-[9px] font-bold tracking-widest text-zinc-400 uppercase select-none border-t border-zinc-100/50">
+        <div className="px-8 pb-8 pt-2 flex justify-center gap-4 text-[9px] font-semibold tracking-widest text-zinc-400 uppercase select-none border-t border-zinc-100/50">
           <a href="#" className="hover:text-zinc-600 transition-colors">
             Protocolo de Privacidad
           </a>

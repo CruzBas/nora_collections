@@ -35,11 +35,11 @@ export default function DashboardAdmin() {
   }, []);
 
   return (
-    <div className="flex flex-col flex-1 min-h-screen bg-slate-50/50 text-zinc-800 pb-12 select-none">
+    <div className="flex flex-col flex-1 min-h-screen bg-nora-bg text-zinc-800 pb-12 select-none">
       <BarraSuperior pantalla="Resumen General" />
       <main className="p-8 flex flex-col flex-1 gap-6">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900">Panel de administrador</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900">Panel de administrador</h1>
           <h3 className="text-md text-zinc-900">Visión general de toda la operación de cobranza.</h3>
         </div>
 

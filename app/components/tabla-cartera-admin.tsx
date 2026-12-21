@@ -73,10 +73,10 @@ export default function TablaCarteraAdmin({
   };
 
   return (
-    <section className="bg-white border border-zinc-200/80 rounded-xl shadow-sm flex-1 overflow-hidden">
-      <div className="p-6 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-4">
+    <section className="bg-white border border-nora-line rounded-xl shadow-sm flex-1 overflow-hidden">
+      <div className="p-6 border-b border-nora-line flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-bold text-zinc-900">Cartera completa</h3>
+          <h3 className="text-base font-semibold text-zinc-900">Cartera completa</h3>
           <p className="text-xs text-zinc-500 mt-0.5">
             {cuentas.length} {cuentas.length === 1 ? "cuenta" : "cuentas"} totales ({sinAsignarCount} sin asignar)
             {onSeleccionarCuenta && " — Haz clic en una fila o en 'Editar' para modificarla"}
@@ -86,7 +86,7 @@ export default function TablaCarteraAdmin({
           <button
             onClick={exportarCSV}
             disabled={cuentasFiltradas.length === 0}
-            className="h-9 px-3 border border-zinc-200 hover:border-zinc-300 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs font-semibold text-zinc-700 flex items-center gap-1.5 transition-colors"
+            className="h-9 px-3 border border-nora-line hover:border-zinc-300 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs font-semibold text-zinc-700 flex items-center gap-1.5 transition-colors"
             title="Descargar lista de cuentas en formato CSV"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -97,7 +97,7 @@ export default function TablaCarteraAdmin({
           <select
             value={filtroCollector}
             onChange={(e) => setFiltroCollector(e.target.value)}
-            className="h-9 px-3 border border-zinc-200 rounded-lg bg-zinc-50 text-xs font-semibold text-zinc-700"
+            className="h-9 px-3 border border-nora-line rounded-lg bg-zinc-50 text-xs font-semibold text-zinc-700"
           >
             <option value="todos">Todos los collectors ({cuentas.length})</option>
             <option value="sin_asignar">Sin asignar ({sinAsignarCount})</option>
@@ -116,7 +116,7 @@ export default function TablaCarteraAdmin({
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-zinc-50/50 border-b border-zinc-200 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">
+            <tr className="bg-zinc-50/50 border-b border-nora-line text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">
               <th className="py-4 px-6">Cliente</th>
               <th className="py-4 px-6">Saldo vencido</th>
               <th className="py-4 px-6 text-center">Días mora</th>
@@ -141,7 +141,7 @@ export default function TablaCarteraAdmin({
                   >
                     <td className="py-4 px-6 text-sm font-semibold text-zinc-800">
                       <div className="flex flex-col gap-0.5">
-                        <span className={estaSeleccionada ? "text-blue-700 font-bold" : ""}>
+                        <span className={estaSeleccionada ? "text-nora-blue-hover font-semibold" : ""}>
                           {cuenta.cliente}
                         </span>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400 font-medium">
@@ -149,7 +149,7 @@ export default function TablaCarteraAdmin({
                             <a
                               href={`tel:${cuenta.telefono}`}
                               onClick={(e) => e.stopPropagation()}
-                              className="text-blue-600 hover:text-blue-800 hover:underline font-semibold"
+                              className="text-nora-blue hover:text-nora-blue-hover hover:underline font-semibold"
                               title="Llamar al cliente"
                             >
                               📞 {cuenta.telefono}
@@ -175,9 +175,9 @@ export default function TablaCarteraAdmin({
                         value={cuenta.collectorId ?? ""}
                         onClick={(e) => e.stopPropagation()}
                         onChange={(e) => onReasignar(cuenta.id, e.target.value)}
-                        className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors ${
+                        className={`w-full rounded-lg border px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-nora-blue transition-colors ${
                           cuenta.collectorId
-                            ? "border-zinc-200 bg-white text-zinc-700"
+                            ? "border-nora-line bg-white text-zinc-700"
                             : "border-amber-300 bg-amber-50/50 text-amber-800"
                         }`}
                       >
@@ -196,7 +196,7 @@ export default function TablaCarteraAdmin({
                         }}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${
                           estaSeleccionada
-                            ? "bg-blue-600 text-white shadow-sm"
+                            ? "bg-nora-blue text-white shadow-sm"
                             : "bg-zinc-100 hover:bg-zinc-200 text-zinc-700"
                         }`}
                       >

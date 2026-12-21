@@ -96,15 +96,15 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
     const [cuenta, setCuenta] = useState<CuentaCartera | null>(null);
 
     return (
-        <div className="relative z-10 w-full max-w-[440px] bg-white border border-zinc-200/80 shadow-xl shadow-zinc-200/30 rounded-xl overflow-hidden flex flex-col">
+        <div className="relative z-10 w-full max-w-[440px] bg-white border border-nora-line shadow-xl shadow-zinc-200/30 rounded-xl overflow-hidden flex flex-col">
             {/* Barra de gradiente de acento superior */}
-            <div className="h-[3px] w-full bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-500" />
+            <div className="h-[3px] w-full bg-gradient-to-r from-nora-blue via-nora-sky to-nora-blue" />
 
             <div className="p-8 md:p-10 flex flex-col flex-1">
                 {/* Encabezado */}
                 <div className="mb-8 flex justify-between items-start">
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight text-zinc-900">Portal de Acuerdos</h1>
+                        <h1 className="text-xl font-semibold tracking-tight text-zinc-900">Portal de Acuerdos</h1>
                         <p className="text-xs text-zinc-500 mt-1.5 font-medium tracking-normal">
                             Crea un nuevo aucerdo
                         </p>
@@ -124,8 +124,8 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                 <form className="flex flex-col gap-6 flex-1" onSubmit={handleSubmit}>
                     {/* Campo de Correo Electrónico Comercial */}
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Persona</label>
-                        <select value={persona?.id || ""} className="w-full h-11 pr-10 pl-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all" name="Persona" id="" onChange={handlePersonaChange}>
+                        <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Persona</label>
+                        <select value={persona?.id || ""} className="w-full h-11 pr-10 pl-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all" name="Persona" id="" onChange={handlePersonaChange}>
                             <option value="" disabled>Seleccione una persona</option>
                             {cuentaCartera
                                 .filter(c =>
@@ -143,7 +143,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                     </div>
                     {/* Monto a liquidar */}
                     <div className="flex flex-col gap-1.5">
-                        <label htmlFor="monto" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                        <label htmlFor="monto" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                             Monto de deuda
                         </label>
                         <div className="relative">
@@ -153,7 +153,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                                 value={monto}
                                 onChange={(e) => setMonto(e.target.value ? Number(e.target.value) : '')}
                                 placeholder="0"
-                                className="w-full h-11 pr-10 pl-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
+                                className="w-full h-11 pr-10 pl-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
                                 autoComplete="off"
                             />
 
@@ -161,7 +161,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                     </div>
                     {/* Cuota inicial*/}
                     <div className="flex flex-col gap-1.5">
-                        <label htmlFor="cuotaInicial" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                        <label htmlFor="cuotaInicial" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                             Cuota inicial
                         </label>
                         <div className="relative">
@@ -171,7 +171,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                                 value={cuotaInicial}
                                 onChange={(e) => setCuotaInicial(e.target.value ? Number(e.target.value) : '')}
                                 placeholder="$0.00"
-                                className="w-full h-11 pr-10 pl-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
+                                className="w-full h-11 pr-10 pl-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
                                 autoComplete="off"
                             />
 
@@ -180,7 +180,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
 
                     {/*Fecha*/}
                     <div className="flex flex-col gap-1.5">
-                        <label htmlFor="fecha" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                        <label htmlFor="fecha" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                             Fecha del acuerdo
                         </label>
                         <div className="relative">
@@ -189,7 +189,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                                 type='date'
                                 value={fecha}
                                 onChange={(e) => setFecha(e.target.value)}
-                                className="w-full h-11 pr-10 pl-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
+                                className="w-full h-11 pr-10 pl-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
                                 autoComplete="off"
                             />
 
@@ -201,7 +201,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                     <div className="flex flex-row gap-2">
                         {/* Numero de pagos */}
                         <div className="flex flex-col gap-1.5">
-                            <label htmlFor="numeroPagos" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                            <label htmlFor="numeroPagos" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                                 Numero de pagos
                             </label>
                             <div className="relative">
@@ -211,7 +211,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                                     value={numeroPagos}
                                     onChange={(e) => setNumeroPagos(e.target.value ? Number(e.target.value) : '')}
                                     placeholder="0"
-                                    className="w-full h-11 pr-10 pl-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
+                                    className="w-full h-11 pr-10 pl-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
                                     autoComplete="off"
                                 />
 
@@ -219,7 +219,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                         </div>
                         {/* Frecuencia de pago*/}
                         <div className="flex flex-col gap-1.5">
-                            <label htmlFor="frecuenciaPago" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">
+                            <label htmlFor="frecuenciaPago" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">
                                 Frecuencia de pago
                             </label>
                             <div className="relative">
@@ -227,7 +227,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                                     id="frecuenciaPago"
                                     value={frecuencia}
                                     onChange={(e) => setFrecuencia(e.target.value)}
-                                    className="w-full h-11 pr-10 pl-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
+                                    className="w-full h-11 pr-10 pl-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 placeholder:text-zinc-400 outline-none transition-all"
                                     autoComplete="off"
                                 >
                                     <option value="" disabled>Seleccione una frecuencia</option>
@@ -248,25 +248,25 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                     </div>
 
                     {/*Tipo de acuerdo */}
-                    <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase" htmlFor="tipoPago">
+                    <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase" htmlFor="tipoPago">
                         Tipo de acuerdo
                     </label>
                     <div className="flex flex-row gap-2">
                         <div className="flex flex-row gap-1.5">
                             <input type="radio" name="tipoPago" id="tipoPagoFormal" checked={tipoPago === 'formal'} onChange={() => setTipoPago('formal')} />
-                            <label htmlFor="tipoPagoFormal" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Formal</label>
+                            <label htmlFor="tipoPagoFormal" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Formal</label>
                         </div>
                         <div className="flex flex-row gap-1.5">
                             <input type="radio" name="tipoPago" id="tipoPagoInformal" checked={tipoPago === 'informal'} onChange={() => setTipoPago('informal')} />
-                            <label htmlFor="tipoPagoInformal" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Informal</label>
+                            <label htmlFor="tipoPagoInformal" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Informal</label>
                         </div>
                         <div className="flex flex-row gap-1.5">
                             <input type="radio" name="tipoPago" id="tipoPagoLegal" checked={tipoPago === 'legal'} onChange={() => setTipoPago('legal')} />
-                            <label htmlFor="tipoPagoLegal" className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Legal</label>
+                            <label htmlFor="tipoPagoLegal" className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Legal</label>
                         </div>
                     </div>
                     {/* Resumen del acuerdo */}
-                    <div className="rounded-lg border border-zinc-200 bg-white p-4 flex flex-col gap-3">
+                    <div className="rounded-lg border border-nora-line bg-white p-4 flex flex-col gap-3">
                         <div className="flex items-center justify-between">
                             <span className="text-sm text-zinc-600">
                                 Monto a Financiar
@@ -289,18 +289,18 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                             <span className="text-sm text-zinc-600">
                                 Valor Cuota Estimada
                             </span>
-                            <span className="text-lg font-semibold text-blue-600">
+                            <span className="text-lg font-semibold text-nora-blue">
                                 $0.00
                             </span>
                         </div>
 
-                        <hr className="border-zinc-200" />
+                        <hr className="border-nora-line" />
 
                         <div className="flex items-center justify-between">
                             <span className="text-xl font-semibold uppercase tracking-wide text-zinc-700">
                                 Total Proyectado
                             </span>
-                            <span className="text-2xl font-bold text-zinc-900">
+                            <span className="text-2xl font-semibold text-zinc-900">
                                 $0.00
                             </span>
                         </div>
@@ -309,7 +309,7 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
                     {/* Botón de acción principal */}
                     <button
                         type="submit"
-                        className="w-full h-11 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm tracking-normal transition-colors duration-200 disabled:opacity-50 flex items-center justify-center shadow-sm"
+                        className="w-full h-11 rounded-lg bg-nora-blue hover:bg-nora-blue-hover text-white font-semibold text-sm tracking-normal transition-colors duration-200 disabled:opacity-50 flex items-center justify-center shadow-sm"
                     >
                         <span>Guardar Acuerdo</span>
                     </button>
@@ -319,8 +319,8 @@ export function Form_acuerdo({ acuerdoParaEditar, onSaved, onLimpiar, personasCo
             {/* Pie de tarjeta */}
             <div className="p-8 pt-0 md:p-10 md:pt-0 flex flex-col gap-3">
                 {/* Disclaimer */}
-                <p className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase text-center">
-                    Nora® - Soluciones Tecnologicas
+                <p className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase text-center">
+                    NÖRA® - Soluciones Tecnológicas
                 </p>
             </div>
         </div>

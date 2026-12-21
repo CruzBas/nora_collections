@@ -35,7 +35,7 @@ export default function FiltrosDashboard({
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
       {/* Título y descripción de la sección */}
       <div>
-        <h2 className="text-2xl font-bold text-zinc-900 tracking-tight">{titulo}</h2>
+        <h2 className="text-2xl font-semibold text-zinc-900 tracking-tight">{titulo}</h2>
         <p className="text-sm text-zinc-500 font-medium mt-1">{descripcion}</p>
       </div>
 
@@ -46,7 +46,7 @@ export default function FiltrosDashboard({
           <select
             value={cobrador}
             onChange={(e) => onCobradorChange(e.target.value)}
-            className="bg-white border border-zinc-200 text-zinc-700 text-xs font-bold py-2 pl-3 pr-8 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500/20"
+            className="bg-white border border-nora-line text-zinc-700 text-xs font-semibold py-2 pl-3 pr-8 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-nora-blue/20"
           >
             <option value="Todos">Collector: Todos</option>
             <option value="Jose">Collector: Jose</option>
@@ -62,7 +62,7 @@ export default function FiltrosDashboard({
           <select
             value={equipo}
             onChange={(e) => onEquipoChange(e.target.value)}
-            className="bg-white border border-zinc-200 text-zinc-700 text-xs font-bold py-2 pl-3 pr-8 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500/20"
+            className="bg-white border border-nora-line text-zinc-700 text-xs font-semibold py-2 pl-3 pr-8 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-nora-blue/20"
           >
             <option value="Alpha">Team: Alpha</option>
             <option value="Beta">Team: Beta</option>
@@ -77,7 +77,7 @@ export default function FiltrosDashboard({
           <select
             value={fecha}
             onChange={(e) => onFechaChange(e.target.value)}
-            className="bg-white border border-zinc-200 text-zinc-700 text-xs font-bold py-2 pl-3 pr-8 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-blue-500/20"
+            className="bg-white border border-nora-line text-zinc-700 text-xs font-semibold py-2 pl-3 pr-8 rounded-lg appearance-none cursor-pointer focus:outline-none focus:ring-1 focus:ring-nora-blue/20"
           >
             <option value="Octubre 2023">Octubre 2023</option>
             <option value="Noviembre 2023">Noviembre 2023</option>

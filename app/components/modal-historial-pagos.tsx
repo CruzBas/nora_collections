@@ -169,7 +169,7 @@ export default function ModalHistorialPagos({
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-5xl bg-white border border-zinc-200 shadow-2xl rounded-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh] z-10 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full max-w-5xl bg-white border border-nora-line shadow-2xl rounded-2xl overflow-hidden flex flex-col md:flex-row max-h-[90vh] z-10 animate-in fade-in zoom-in-95 duration-200">
 
         {/* Left Column: Form & Info */}
         <div className="w-full md:w-1/2 p-6 md:p-8 border-b md:border-b-0 md:border-r border-zinc-100 flex flex-col justify-between overflow-y-auto">
@@ -177,16 +177,16 @@ export default function ModalHistorialPagos({
             {/* Header info */}
             <div className="flex items-center justify-between mb-6">
               <div>
-                <span className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
+                <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
                   {cuenta ? "Historial del Cliente" : "Historial del Acuerdo"}
                 </span>
-                <h2 className="text-xl font-bold text-zinc-900 mt-1">
+                <h2 className="text-xl font-semibold text-zinc-900 mt-1">
                   {clienteNombre}
                 </h2>
                 {cuenta?.telefono && (
                   <a
                     href={`tel:${cuenta.telefono}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline mt-1"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-nora-blue hover:text-nora-blue-hover hover:underline mt-1"
                     title="Llamar al cliente"
                   >
                     📞 {cuenta.telefono}
@@ -204,16 +204,16 @@ export default function ModalHistorialPagos({
 
             {/* Metrics cards */}
             <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase">
+              <div className="bg-nora-bg border border-slate-100 rounded-xl p-4 flex flex-col">
+                <span className="text-[10px] font-semibold text-zinc-400 uppercase">
                   Deuda Pendiente
                 </span>
-                <span className="text-xl font-extrabold text-rose-600 mt-1">
+                <span className="text-xl font-semibold text-rose-600 mt-1">
                   {formatColones(saldoDeuda)}
                 </span>
               </div>
-              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 flex flex-col">
-                <span className="text-[10px] font-bold text-zinc-400 uppercase">
+              <div className="bg-nora-bg border border-slate-100 rounded-xl p-4 flex flex-col">
+                <span className="text-[10px] font-semibold text-zinc-400 uppercase">
                   {cuenta ? "Último Pago" : "Fecha de Pago"}
                 </span>
                 <span className="text-sm font-semibold text-zinc-700 mt-2">
@@ -224,7 +224,7 @@ export default function ModalHistorialPagos({
 
             {/* Register new payment Form */}
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <h3 className="text-xs font-bold text-zinc-800 uppercase tracking-wide border-b border-zinc-100 pb-2">
+              <h3 className="text-xs font-semibold text-zinc-800 uppercase tracking-wide border-b border-zinc-100 pb-2">
                 Registrar Nuevo Pago
               </h3>
 
@@ -241,10 +241,10 @@ export default function ModalHistorialPagos({
 
               {/* Amount field */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold text-zinc-500 uppercase">
+                <label className="text-[10px] font-semibold text-zinc-500 uppercase">
                   Monto del Pago
                 </label>
-                <div className="flex items-center gap-2 border border-zinc-200 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 rounded-lg px-3 py-2.5 transition-all">
+                <div className="flex items-center gap-2 border border-nora-line focus-within:border-nora-blue focus-within:ring-2 focus-within:ring-blue-100 rounded-lg px-3 py-2.5 transition-all">
                   <span className="text-sm font-semibold text-zinc-400">₡</span>
                   <input
                     type="number"
@@ -261,10 +261,10 @@ export default function ModalHistorialPagos({
 
               {/* Date field */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold text-zinc-500 uppercase">
+                <label className="text-[10px] font-semibold text-zinc-500 uppercase">
                   Fecha del Pago
                 </label>
-                <div className="flex items-center gap-2 border border-zinc-200 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 rounded-lg px-3 py-2.5 transition-all">
+                <div className="flex items-center gap-2 border border-nora-line focus-within:border-nora-blue focus-within:ring-2 focus-within:ring-blue-100 rounded-lg px-3 py-2.5 transition-all">
                   <span className="material-symbols-outlined text-zinc-400 text-sm">
                     calendar_today
                   </span>
@@ -281,7 +281,7 @@ export default function ModalHistorialPagos({
 
               {/* Invoice Upload drag and drop */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold text-zinc-500 uppercase">
+                <label className="text-[10px] font-semibold text-zinc-500 uppercase">
                   Factura / Comprobante (Opcional)
                 </label>
 
@@ -291,10 +291,10 @@ export default function ModalHistorialPagos({
                   onDragLeave={handleDrag}
                   onDrop={handleDrop}
                   className={`border-2 border-dashed rounded-xl p-4 text-center cursor-pointer transition-all flex flex-col items-center justify-center min-h-[110px] relative ${dragActive
-                    ? "border-blue-500 bg-blue-50/20"
+                    ? "border-nora-blue bg-blue-50/20"
                     : file
                       ? "border-emerald-500 bg-emerald-50/10"
-                      : "border-zinc-200 hover:border-zinc-300 hover:bg-zinc-50/50"
+                      : "border-nora-line hover:border-zinc-300 hover:bg-zinc-50/50"
                     }`}
                 >
                   <input
@@ -338,7 +338,7 @@ export default function ModalHistorialPagos({
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-2 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-xs tracking-widest uppercase py-3.5 px-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-blue-600/10 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                className="mt-2 w-full bg-nora-blue hover:bg-nora-blue-hover disabled:bg-nora-blue/60 text-white font-semibold text-xs tracking-widest uppercase py-3.5 px-4 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-nora-blue/10 focus:outline-none focus:ring-2 focus:ring-nora-blue/50"
               >
                 <span>
                   {loading
@@ -360,7 +360,7 @@ export default function ModalHistorialPagos({
           <div className="h-full flex flex-col">
             {/* Header info */}
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-zinc-900">
+              <h3 className="text-sm font-semibold text-zinc-900">
                 Historial de Transacciones
               </h3>
               <button
@@ -376,7 +376,7 @@ export default function ModalHistorialPagos({
             <div className="flex-1 overflow-y-auto pr-1">
               {loadingHistory ? (
                 <div className="h-full flex flex-col items-center justify-center py-12 text-zinc-400">
-                  <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-2" />
+                  <div className="w-6 h-6 border-2 border-nora-blue border-t-transparent rounded-full animate-spin mb-2" />
                   <span className="text-xs font-medium">Cargando transacciones...</span>
                 </div>
               ) : historial.length > 0 ? (
@@ -384,7 +384,7 @@ export default function ModalHistorialPagos({
                   {historial.map((pago) => (
                     <div
                       key={pago.id}
-                      className="bg-white border border-zinc-200/80 rounded-xl p-4 flex items-center justify-between hover:shadow-sm hover:border-zinc-300 transition-all"
+                      className="bg-white border border-nora-line rounded-xl p-4 flex items-center justify-between hover:shadow-sm hover:border-zinc-300 transition-all"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
@@ -393,7 +393,7 @@ export default function ModalHistorialPagos({
                           </span>
                         </div>
                         <div className="flex flex-col">
-                          <span className="text-sm font-bold text-zinc-800">
+                          <span className="text-sm font-semibold text-zinc-800">
                             {formatColones(pago.monto)}
                           </span>
                           <span className="text-[10px] text-zinc-400 font-medium">
@@ -408,7 +408,7 @@ export default function ModalHistorialPagos({
                           href={pago.facturaUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1 text-[11px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all"
+                          className="flex items-center gap-1 text-[11px] font-semibold text-nora-blue hover:text-nora-blue-hover bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all"
                         >
                           <span className="material-symbols-outlined text-xs">
                             description
@@ -430,7 +430,7 @@ export default function ModalHistorialPagos({
                       payments
                     </span>
                   </div>
-                  <h4 className="text-xs font-bold text-zinc-700">
+                  <h4 className="text-xs font-semibold text-zinc-700">
                     Sin historial de pagos
                   </h4>
                   <p className="text-[10px] text-zinc-400 max-w-[200px] mt-1">

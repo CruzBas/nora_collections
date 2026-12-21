@@ -73,12 +73,12 @@ export default function Cartera() {
     };
 
     return (
-        <div className="flex flex-col flex-1 min-h-screen bg-slate-50/50 text-zinc-800 pb-12 select-none">
+        <div className="flex flex-col flex-1 min-h-screen bg-nora-bg text-zinc-800 pb-12 select-none">
             <BarraSuperior
                 pantalla={"Cartera"}
             />
             <main className="p-8 flex flex-col flex-1 gap-3">
-                <h1 className="text-2xl font-bold text-zinc-900">Cartera de clientes</h1>
+                <h1 className="text-2xl font-semibold text-zinc-900">Cartera de clientes</h1>
                 <h3 className="text-md text-zinc-900">Gestión y seguimiento de cuentas asignadas</h3>
                 <div className="flex flex-row flex-wrap gap-4 mt-4 flex-1">
                     <Card

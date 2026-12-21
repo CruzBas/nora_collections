@@ -59,12 +59,12 @@ export default function Acuerdos() {
     };
 
     return (
-        <div className="flex flex-col flex-1 min-h-screen bg-slate-50/50 text-zinc-800 pb-12 select-none">
+        <div className="flex flex-col flex-1 min-h-screen bg-nora-bg text-zinc-800 pb-12 select-none">
             <BarraSuperior pantalla="Acuerdos" />
             <div className="flex flex-row flex-1 gap-2 mt-2 mb-2">
 
-                <div className="flex flex-col flex-1 min-h-screen bg-slate-50/50 text-zinc-800 pb-12 select-none p-8 gap-3">
-                    <h1 className="text-2xl font-bold text-zinc-900">Acuerdos de Pago</h1>
+                <div className="flex flex-col flex-1 min-h-screen bg-nora-bg text-zinc-800 pb-12 select-none p-8 gap-3">
+                    <h1 className="text-2xl font-semibold text-zinc-900">Acuerdos de Pago</h1>
                     <h3 className="text-md text-zinc-900">Conoce los acuerdos de pago establecidos con el cliente</h3>
                     <div className="flex flex-row flex-wrap gap-3 mt-4">
                         <Card

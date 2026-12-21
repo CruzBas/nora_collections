@@ -44,9 +44,9 @@ export default function ModalRegistrarUsuario({ onClose, onRegistrado }: ModalRe
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-zinc-950/50 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative w-full max-w-md bg-white border border-zinc-200 shadow-2xl rounded-2xl overflow-hidden p-8 z-10">
+      <div className="relative w-full max-w-md bg-white border border-nora-line shadow-2xl rounded-2xl overflow-hidden p-8 z-10">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-bold text-zinc-900">Registrar usuario</h2>
+          <h2 className="text-lg font-semibold text-zinc-900">Registrar usuario</h2>
           <button onClick={onClose} className="text-zinc-400 hover:text-zinc-600 transition-colors" aria-label="Cerrar">
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -65,7 +65,7 @@ export default function ModalRegistrarUsuario({ onClose, onRegistrado }: ModalRe
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Correo electrónico</label>
+            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Correo electrónico</label>
             <input
               type="email"
               value={email}
@@ -73,12 +73,12 @@ export default function ModalRegistrarUsuario({ onClose, onRegistrado }: ModalRe
               placeholder="nombre@empresa.com"
               required
               disabled={guardando}
-              className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+              className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Contraseña temporal</label>
+            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Contraseña temporal</label>
             <input
               type="text"
               value={password}
@@ -86,7 +86,7 @@ export default function ModalRegistrarUsuario({ onClose, onRegistrado }: ModalRe
               placeholder="Mínimo 6 caracteres"
               required
               disabled={guardando}
-              className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+              className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
             />
             <p className="text-[10px] text-zinc-400">
               Es solo para crear la cuenta: al usuario le llega un correo para que defina la suya antes de entrar.
@@ -94,12 +94,12 @@ export default function ModalRegistrarUsuario({ onClose, onRegistrado }: ModalRe
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-bold tracking-widest text-zinc-400 uppercase">Rol</label>
+            <label className="text-[10px] font-semibold tracking-widest text-zinc-400 uppercase">Rol</label>
             <select
               value={rol}
               onChange={(e) => setRol(e.target.value as Rol)}
               disabled={guardando}
-              className="w-full h-11 px-3 border border-zinc-200 rounded-lg bg-zinc-50 focus:bg-white focus:border-blue-500 text-sm text-zinc-800 outline-none transition-all"
+              className="w-full h-11 px-3 border border-nora-line rounded-lg bg-zinc-50 focus:bg-white focus:border-nora-blue text-sm text-zinc-800 outline-none transition-all"
             >
               <option value="collector">Collector</option>
               <option value="admin">Admin</option>
@@ -109,7 +109,7 @@ export default function ModalRegistrarUsuario({ onClose, onRegistrado }: ModalRe
           <button
             type="submit"
             disabled={guardando}
-            className="mt-2 w-full h-11 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-sm transition-colors"
+            className="mt-2 w-full h-11 rounded-lg bg-nora-blue hover:bg-nora-blue-hover disabled:bg-nora-blue/60 text-white font-semibold text-sm transition-colors"
           >
             {guardando ? "Registrando..." : "Registrar usuario"}
           </button>

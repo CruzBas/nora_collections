@@ -4,7 +4,7 @@ import RouteGuard from "@/app/components/route-guard";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <RouteGuard rolRequerido="admin">
-      <div className="flex h-screen flex-row overflow-hidden bg-slate-50">
+      <div className="flex h-screen flex-row overflow-hidden bg-nora-bg">
         {/* Panel lateral izquierdo de navegación fija */}
         <div className="w-[260px] flex-none h-full hidden md:block">
           <NavLinks rol="admin" />
